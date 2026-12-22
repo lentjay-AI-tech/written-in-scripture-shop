@@ -470,6 +470,7 @@ def wrap_words(draw, words, fnt, max_w):
 def clean_excerpt(t):
     t = re.sub(r"<[^>]{1,30}>", " ", t)
     t = re.sub(r"https?://\S+", " ", t)
+    t = t.replace("Click here to rapidly navigate through this document", " ")
     words = []
     for w in t.split():
         if sum(c.isalnum() or c in ".,;:'\"()$%/-" for c in w) >= max(1, len(w)-1) and len(w) < 40:
@@ -520,8 +521,8 @@ def doc_image(s, angle):
             x += wlen; word_i += 1
         y += lh
     credit = s["credit"][:72]
-    d.text((90,985), credit, fill=(150,160,180), font=font("DejaVuSans.ttf", 23))
-    d.text((1830,985), "EXHIBIT", fill=(120,130,150), font=font("DejaVuSans-Bold.ttf", 23), anchor="ra")
+    d.text((90,956), credit, fill=(150,160,180), font=font("DejaVuSans.ttf", 20))
+    d.text((1830,956), "EXHIBIT", fill=(120,130,150), font=font("DejaVuSans-Bold.ttf", 23), anchor="ra")
     return img
 OWN_TEXT = {
  27: ("SUBSCRIBE", "Closed for Business", "A new case file every night at 8 PM ET"),
