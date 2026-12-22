@@ -141,7 +141,8 @@ R['doc_ocr_samples']=dococr
 try:
     from faster_whisper import WhisperModel
     model=WhisperModel("small.en",device="cpu",compute_type="int8")
-    segs,info_m=model.transcribe(MP4,beam_size=1,vad_filter=True,word_timestamps=True,language="en")
+    run(["ffmpeg","-v","error","-y","-i",MP4,"-map","0:a","-ac","1","-ar","16000","work/audio16k.wav"])
+    segs,info_m=model.transcribe("work/audio16k.wav",beam_size=1,vad_filter=True,word_timestamps=True,language="en")
     words=[]
     for seg in segs:
         for w in (seg.words or []): words.append((norm(w.word)[0] if norm(w.word) else "",round(w.start,2),round(w.end,2)))
