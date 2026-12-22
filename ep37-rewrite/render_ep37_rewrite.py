@@ -249,7 +249,10 @@ def whisper(wav):
         except Exception as e:
             last = e; print("model fail", model_name, str(e)[:200], flush=True)
     else: raise last
-    segs, info = m.transcribe(str(wav), word_timestamps=True, language="en",
+    import numpy as np
+    raw = subprocess.check_output(["ffmpeg","-v","error","-i",str(wav),"-ac","1","-ar","16000","-f","f32le","-"])
+    audio = np.frombuffer(raw, dtype=np.float32)
+    segs, info = m.transcribe(audio, word_timestamps=True, language="en",
                               beam_size=5, condition_on_previous_text=False, vad_filter=False)
     words = []
     for s in segs:
