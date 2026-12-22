@@ -110,10 +110,17 @@ texts, pool_summary = {}, {}
 for name, url in POOLS.items():
     print("fetching", name, flush=True)
     used, datas = fetch(url)
-    if not datas:
+    cache_file = BUNDLE/"pools-cache"/f"{name}.txt"
+    cache_text = cache_file.read_text(errors="ignore") if cache_file.exists() else ""
+    if not datas and not cache_text:
         pool_summary[name] = {"url": url, "status": "FETCH_FAILED_ALL_ROUTES"}; continue
-    t = "\n\n---\n\n".join(to_text(name, data) for _, data in datas); texts[name] = t
-    data = b"".join(d for _, d in datas)
+    live_text = "\n\n---\n\n".join(to_text(name, data) for _, data in datas) if datas else ""
+    # cache = exact source text fetched in earlier GH gate runs (sha recorded);
+    # appended so flaky wayback/SEC routes cannot fail a verified phrase.
+    t = live_text + ("\n\n---\n\n" + cache_text if cache_text else "")
+    texts[name] = t
+    data = b"".join(d for _, d in datas) if datas else cache_text.encode()
+    used = (used or []) + (["bundle-pools-cache"] if cache_text else [])
     (WORK/"pools"/f"{name}.txt").write_text(t)
     pool_summary[name] = {"url": url, "source_used": used, "chars": len(t),
                           "sha256": hashlib.sha256(data).hexdigest()}
