@@ -207,37 +207,56 @@ NUMWORDS = {"zero":0,"one":1,"two":2,"three":3,"four":4,"five":5,"six":6,"seven"
  "seventeen":17,"eighteen":18,"nineteen":19,"twenty":20,"thirty":30,"forty":40,"fifty":50,
  "sixty":60,"seventy":70,"eighty":80,"ninety":90,"hundred":100,"thousand":1000,"million":1000000,
  "billion":1000000000}
-def canon_tokens(text):
-    """Canonical tokens for ASR diff: lowercase alnum, number-words/digits -> #value."""
-    raw = re.findall(r"\d+(?:st|nd|rd|th)\b|\$?\d[\d,]*(?:\.\d+)?|[a-z0-9']+", text.lower().replace("-"," "))
-    out, i = [], 0
-    while i < len(raw):
-        t = raw[i].strip("'")
-        if t in NUMWORDS or t in ("a","an") and i+1 < len(raw) and raw[i+1] in NUMWORDS:
-            val, cur, started, j = 0, 0, False, i
-            while j < len(raw):
-                w = raw[j].strip("'")
-                if w in ("a","an") and not started: cur = 1; started = True; j += 1; continue
-                if w == "and" and started and j+1 < len(raw) and raw[j+1].strip("'") in NUMWORDS: j += 1; continue
+def canon_seq(tokens):
+    raw=[]
+    for ti,t in enumerate(tokens):
+        for piece in re.findall(r"\d+(?:st|nd|rd|th)\b|\$?\d[\d,]*(?:\.\d+)?%?|[a-z0-9']+|%", t.lower().replace("-"," ")):
+            raw.append((piece.strip("'"),ti))
+    out=[];owners=[];i=0
+    def emit(v,ti): out.append(v);owners.append(ti)
+    while i<len(raw):
+        t,ti=raw[i]
+        if t=="o" and i+1<len(raw) and raw[i+1][0]=="clock": emit("o'clock",ti);i+=2;continue
+        if t=="phd": emit("ph",ti);emit("d",ti);i+=1;continue
+        if t=="%": emit("percent",ti);i+=1;continue
+        if t in NUMWORDS or (t in ("a","an") and i+1<len(raw) and raw[i+1][0] in NUMWORDS):
+            val=cur=0;started=False;j=i
+            while j<len(raw):
+                w=raw[j][0]
+                if w in ("a","an") and not started: cur=1;started=True;j+=1;continue
+                if w=="and" and started and j+1<len(raw) and raw[j+1][0] in NUMWORDS: j+=1;continue
+                if w=="point" and started and j+1<len(raw) and raw[j+1][0] in NUMWORDS:
+                    # decimal: collect digits
+                    dec="";j+=1
+                    while j<len(raw) and raw[j][0] in NUMWORDS and NUMWORDS[raw[j][0]]<10:
+                        dec+=str(NUMWORDS[raw[j][0]]);j+=1
+                    cur=cur+float("0."+dec) if dec else cur
+                    if j<len(raw) and raw[j][0] in ("hundred","thousand","million","billion"):
+                        cur*=NUMWORDS[raw[j][0]];j+=1
+                    break
                 if w not in NUMWORDS: break
-                v = NUMWORDS[w]; started = True
-                if v == 100: cur = max(cur,1)*100
-                elif v >= 1000: val += max(cur,1)*v; cur = 0
-                else: cur += v
-                j += 1
-            if started and j > i and (j-i > 1 or t in NUMWORDS):
-                out.append(f"#{val+cur}"); i = j; continue
-        mo = re.fullmatch(r"(\d+)(st|nd|rd|th)", t)
-        if mo:
-            out.append("#" + str(int(mo[1]))); i += 1; continue
-        if re.fullmatch(r"\$?[\d,]+(\.\d+)?", t):
-            val = float(t.replace("$","").replace(",","")); i += 1
-            while i < len(raw) and raw[i].strip("'") in ("hundred","thousand","million","billion"):
-                val *= NUMWORDS[raw[i].strip("'")]; i += 1
-            out.append("#" + (str(int(val)) if val == int(val) else str(val))); continue
-        if t: out.append(t)
-        i += 1
-    return out
+                v=NUMWORDS[w];started=True
+                if v==100: cur=max(cur,1)*100
+                elif v>=1000: val+=max(cur,1)*v;cur=0
+                else: cur+=v
+                j+=1
+            if started and j>i:
+                total=val+cur
+                emit("#"+(str(int(total)) if total==int(total) else str(total)),ti);i=j;continue
+        mo=re.fullmatch(r"(\d+)(st|nd|rd|th)",t)
+        if mo: emit("#"+str(int(mo[1])),ti);i+=1;continue
+        if re.fullmatch(r"\$?\d[\d,]*(\.\d+)?%?",t):
+            dollar=t.startswith("$");pct=t.endswith("%")
+            val=float(t.replace("$","").replace(",","").replace("%",""));i+=1
+            while i<len(raw) and raw[i][0] in ("hundred","thousand","million","billion"):
+                val*=NUMWORDS[raw[i][0]];i+=1
+            emit("#"+(str(int(val)) if val==int(val) else str(val)),ti)
+            if dollar: emit("dollars",ti)
+            if pct: emit("percent",ti)
+            continue
+        if t: emit(t,ti)
+        i+=1
+    return out,owners
 
 def whisper(wav):
     from faster_whisper import WhisperModel
@@ -253,7 +272,8 @@ def whisper(wav):
     raw = subprocess.check_output(["ffmpeg","-v","error","-i",str(wav),"-ac","1","-ar","16000","-f","f32le","-"])
     audio = np.frombuffer(raw, dtype=np.float32)
     segs, info = m.transcribe(audio, word_timestamps=True, language="en",
-                              beam_size=5, condition_on_previous_text=False, vad_filter=False)
+                              beam_size=5, condition_on_previous_text=False, vad_filter=False,
+                              initial_prompt="Tyco Kozlowski Swartz Belnick Gaziano Grinnell Covidien Morgenthau Sardinia Waltham Rosenberg Simplex ADT KELP")
     words = []
     for s in segs:
         for w in (s.words or []): words.append({"w": w.word.strip(), "s": w.start, "e": w.end})
@@ -268,13 +288,8 @@ pre_word_count = sum(len(s["cue_text"].split()) for s in shots if s["shot"] < 32
 
 def align(script_slice, hyp_words, offset):
     """Return per-script-word start times (offset added) + ASR diff stats."""
-    ref = [canon_tokens(t) for t, _ in script_slice]
-    ref_flat = [c for cs in ref for c in cs] or [""]
-    # map ref_flat index -> script word index
-    ref_owner = [i for i, cs in enumerate(ref) for _ in cs]
-    hyp_flat, hyp_owner = [], []
-    for hi, hw in enumerate(hyp_words):
-        for c in canon_tokens(hw["w"]): hyp_flat.append(c); hyp_owner.append(hi)
+    ref_flat, ref_owner = canon_seq([t for t, _ in script_slice])
+    hyp_flat, hyp_owner = canon_seq([hw["w"] for hw in hyp_words])
     sm = difflib.SequenceMatcher(a=ref_flat, b=hyp_flat, autojunk=False)
     times = [None]*len(script_slice); matched_ref = set()
     for tag, i1, i2, j1, j2 in sm.get_opcodes():
@@ -597,7 +612,7 @@ def render_seg(si):
                 "-map","[v]","-an"]
     elif kind == "infomercial":
         inp = ["-i", str(BUNDLE/"cfb-infomercial-caption-fixed-2026-12-19.mp4")]
-        vf = f"scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080,fps={FPS},setsar=1,format=yuv420p"
+        vf = f"scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080,fps={FPS},tpad=stop_mode=clone:stop_duration=2,setsar=1,format=yuv420p"
         args = ["ffmpeg","-y","-loglevel","error","-threads","1"]+inp+["-vf",vf,"-map","0:v:0","-an"]
     else: raise ValueError(kind)
     args += ["-c:v","libx264","-crf","23","-preset","superfast","-pix_fmt","yuv420p",
