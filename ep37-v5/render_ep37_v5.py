@@ -321,6 +321,25 @@ def align(script_slice, hyp_words, offset):
 
 pre_hyp, model_name = whisper(pre_wav)
 post_hyp, _ = whisper(post_wav)
+def repair_gaps(wav, hyp, label):
+    for attempt in range(3):
+        gaps = [(hyp[i+1]["s"]-hyp[i]["e"], hyp[i]["e"], hyp[i+1]["s"]) for i in range(len(hyp)-1)
+                if hyp[i+1]["s"]-hyp[i]["e"] > 3.0]
+        if not gaps: break
+        print(label, "whisper gaps>3s", gaps, flush=True)
+        for gdur, gs, ge in gaps:
+            seg = WORK/f"gap-{label}-{int(gs)}.wav"
+            run(["ffmpeg","-y","-loglevel","error","-ss",f"{max(gs-1,0):.2f}","-to",f"{ge+1:.2f}",
+                 "-i",str(wav),"-ac","1","-ar","48000",str(seg)])
+            seg_hyp, _ = whisper(seg)
+            off = max(gs-1,0)
+            add = [{"w":h["w"],"s":h["s"]+off,"e":h["e"]+off} for h in seg_hyp
+                   if gs-0.5 < h["s"]+off < ge+0.5]
+            print(label, "gap repair", gs, ge, "added", len(add), flush=True)
+            hyp = sorted(hyp+add, key=lambda h: h["s"])
+    return hyp
+pre_hyp = repair_gaps(pre_wav, pre_hyp, "pre")
+post_hyp = repair_gaps(post_wav, post_hyp, "post")
 json.dump({"model": model_name, "pre": pre_hyp, "post": post_hyp}, open(OUT/"whisper-words.json","w"))
 INF_DUR = 81.506; GAP = 0.5
 inf_start = pre_dur + GAP
@@ -827,13 +846,12 @@ print("FINAL MP4 loudness post-AAC", final_loud, flush=True)
 for attempt in range(3):
     li, tp = float(final_loud["input_i"]), float(final_loud["input_tp"])
     if abs(li+14) <= 0.5 and tp <= -1.0: break
-    gain = -14.0 - li
-    # limit ceiling so post-AAC TP <= -1.2: limiter at 10^(-1.2/20)=0.871, tighter if TP high
-    ceil_db = min(-1.2, -1.2 - max(0.0, tp+1.0))
+    gain = -14.2 - li
+    ceil_db = -2.0 - attempt*1.0
     limit = 10**(ceil_db/20)
     fixed = WORK/f"final-audio-fix{attempt}.wav"
     r = run(["ffmpeg","-y","-loglevel","error","-i",str(final_audio),
-             "-af",f"volume={gain:.2f}dB,alimiter=limit={limit:.4f}:attack=5:release=50:level=false,aresample=48000",
+             "-af",f"aresample=48000,volume={gain:.2f}dB,alimiter=limit={limit:.4f}:attack=1:release=20:level=false,volume=-0.8dB,aresample=48000",
              "-ar","48000","-ac","2",str(fixed)])
     assert r.returncode == 0, r.stderr[:500]
     final_audio = fixed; mux(final_audio)
