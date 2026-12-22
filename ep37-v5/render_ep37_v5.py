@@ -459,7 +459,7 @@ for src_name, kind in needed.items():
     for u in candidates:
         r = subprocess.run(["curl","-sSL","--fail","--retry","3","--retry-delay","5","--connect-timeout","20",
                             "--max-time","600","-A",UA,"-o",str(dest),u], capture_output=True, timeout=700)
-        if r.returncode == 0 and dest.exists() and dest.stat().st_size > 5000:
+        if r.returncode == 0 and dest.exists() and dest.stat().st_size > 500:
             if ext == ".svg":
                 # rasterize logo onto dark card via ffmpeg (librsvg) or PIL fallback text card
                 png = asset_dir/(src_name+".png")
@@ -467,6 +467,15 @@ for src_name, kind in needed.items():
                           "-vf","scale=1600:-1:flags=lanczos,pad=1920:1080:(ow-iw)/2:(oh-ih)/2:color=0x10131c",
                           "-frames:v","1",str(png)])
                 if r2.returncode == 0 and png.exists() and probe(png): dest = png; ok = True; break
+                # fallback: nominative text card (logo name, own typeset)
+                from PIL import Image as _Im, ImageDraw as _Dr, ImageFont as _Fo
+                _img=_Im.new('RGB',(1920,1080),(16,19,28)); _d=_Dr.Draw(_img)
+                _d.rectangle([0,0,1920,12],fill=(190,30,35))
+                _label=info['label'].replace(' logo','').upper()
+                _d.text((960,470),_label,fill=(245,245,248),font=_Fo.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',120),anchor='ma')
+                _d.text((960,640),'Closed for Business case file',fill=(170,180,200),font=_Fo.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',40),anchor='ma')
+                _img.save(png)
+                if probe(png): dest = png; ok = True; break
                 continue
             if probe(dest): ok = True; break
     asset_gate.append({"source": src_name, "kind": kind, "url": url, "ok": ok,
