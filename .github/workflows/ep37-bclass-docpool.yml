@@ -12,4 +12,4 @@ jobs:
       - run: python3 ep37-bclass/gh_docpool.py
       - if: always()
         uses: actions/upload-artifact@v4
-        with: {name: ep37-bclass-docpools, path: out, retention-days: 7}
+        with: {name: ep37-bclass-docpools, path: "out/*.txt\nout/*.json", retention-days: 7}
