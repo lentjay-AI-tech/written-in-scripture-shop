@@ -5,6 +5,9 @@ on:
   workflow_dispatch:
     inputs:
       mode: {description: "fetch or render", required: true, default: "fetch"}
+  push:
+    branches: [ep37-rewrite-20261221]
+    paths: ['ep37-rewrite/**', '.github/workflows/cfb-ep37-rewrite-20261221.yml']
 concurrency: {group: cfb-ep37-rewrite-20261221, cancel-in-progress: false}
 permissions: {contents: read, actions: read}
 jobs:
@@ -34,8 +37,10 @@ jobs:
           rm -rf parts; find bundle -type f | sort; du -sh bundle
           sha256sum bundle/cfb-infomercial-caption-fixed-2026-12-19.mp4
           test "$(sha256sum bundle/cfb-infomercial-caption-fixed-2026-12-19.mp4 | cut -d' ' -f1)" = "305e9884b6a604321b54c5a5e8bcb9943b39fed75b1459afed573006d3fd1890"
+      - id: mode
+        run: echo "mode=$(cat ep37-rewrite/mode.txt 2>/dev/null || echo fetch)" >> "$GITHUB_OUTPUT"
       - name: Original expanded-pools fetch script (record)
-        if: inputs.mode == 'fetch'
+        if: steps.mode.outputs.mode == 'fetch'
         run: |
           set +e
           mkdir -p out
@@ -45,7 +50,7 @@ jobs:
       - name: Render Ep37 rewrite (gate1 inside)
         run: |
           set -o pipefail
-          python3 -u ep37-rewrite/render_ep37_rewrite.py "${{ inputs.mode }}" bundle 2>&1 | tee render.log
+          python3 -u ep37-rewrite/render_ep37_rewrite.py "${{ steps.mode.outputs.mode }}" bundle 2>&1 | tee render.log
       - name: Encrypt final, collect artifact
         if: always()
         env:
