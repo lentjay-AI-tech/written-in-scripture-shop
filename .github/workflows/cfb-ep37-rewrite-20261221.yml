@@ -1,0 +1,70 @@
+name: cfb-ep37-rewrite-20261221
+# Ep37 Tyco rewrite render (Walter Murch). Public repo: bundle/final AES-256 encrypted.
+# Alternate public repo (fleet-render-probe queue congested), $0. No upload/publish.
+on:
+  workflow_dispatch:
+    inputs:
+      mode: {description: "fetch or render", required: true, default: "fetch"}
+concurrency: {group: cfb-ep37-rewrite-20261221, cancel-in-progress: false}
+permissions: {contents: read, actions: read}
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg poppler-utils fonts-dejavu-core
+          pip install -q pillow faster-whisper
+          ffmpeg -version | head -1; df -h . | tail -1; nproc; free -m | head -2
+      - name: Fetch encrypted bundle
+        env:
+          GH_TOKEN: "${{ github.token }}"
+          EP37_REBUILD_KEY: "${{ secrets.EP37_REBUILD_KEY }}"
+        run: |
+          set -euo pipefail
+          mkdir -p bundle parts
+          gh release download cfb-ep37-rewrite-enc-20261221 -R "${{ github.repository }}" -p "ep37-rewrite-part*.tar.enc" -D parts
+          ls -lh parts/
+          for f in parts/ep37-rewrite-part*.tar.enc; do
+            openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:EP37_REBUILD_KEY -in "$f" | tar -xf - -C bundle
+          done
+          rm -rf parts; find bundle -type f | sort; du -sh bundle
+          sha256sum bundle/cfb-infomercial-caption-fixed-2026-12-19.mp4
+          test "$(sha256sum bundle/cfb-infomercial-caption-fixed-2026-12-19.mp4 | cut -d' ' -f1)" = "305e9884b6a604321b54c5a5e8bcb9943b39fed75b1459afed573006d3fd1890"
+      - name: Original expanded-pools fetch script (record)
+        if: inputs.mode == 'fetch'
+        run: |
+          set +e
+          mkdir -p out
+          python3 ep37-rewrite/fetch_expanded_pools.py bundle/shotplan-v4-rewrite-2026-12-21.json 2>&1 | tee out/fetch-expanded-orig.log
+          echo "orig script rc=$?" | tee -a out/fetch-expanded-orig.log
+          cp -r out-expanded out/ 2>/dev/null || true
+      - name: Render Ep37 rewrite (gate1 inside)
+        run: |
+          set -o pipefail
+          python3 -u ep37-rewrite/render_ep37_rewrite.py "${{ inputs.mode }}" bundle 2>&1 | tee render.log
+      - name: Encrypt final, collect artifact
+        if: always()
+        env:
+          EP37_REBUILD_KEY: "${{ secrets.EP37_REBUILD_KEY }}"
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          cp render.log out/ || true
+          if [ -f out/EP37-REWRITE-2026-12-21.mp4 ]; then
+            sha256sum out/EP37-REWRITE-2026-12-21.mp4 | tee out/final.sha256
+            openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -pass env:EP37_REBUILD_KEY -in out/EP37-REWRITE-2026-12-21.mp4 -out out/EP37-REWRITE-2026-12-21.mp4.enc
+            openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -pass env:EP37_REBUILD_KEY -in out/EP37-REWRITE-2026-12-21.srt -out out/EP37-REWRITE-2026-12-21.srt.enc
+            rm out/EP37-REWRITE-2026-12-21.mp4 out/EP37-REWRITE-2026-12-21.srt
+          fi
+          ls -lhR out | head -60
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cfb-ep37-rewrite-${{ github.run_id }}
+          retention-days: 7
+          if-no-files-found: warn
+          path: out/
