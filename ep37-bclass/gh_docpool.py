@@ -15,7 +15,12 @@ def fetch(url):
 summary={}
 texts={}
 for name,url in POOLS.items():
-    st,data=fetch(url); (OUT/f'{name}.bin').write_bytes(data)
+    try:
+        st,data=fetch(url); src='direct-sec'
+    except Exception as e:
+        print(name,'direct failed',e,'-> wayback raw snapshot of same SEC URL')
+        st,data=fetch('https://web.archive.org/web/20240000000000id_/'+url); src='wayback-snapshot-of-sec-url'
+    (OUT/f'{name}.bin').write_bytes(data)
     if name=='SEC06':
         subprocess.run(['pdftotext','-layout',str(OUT/f'{name}.bin'),str(OUT/f'{name}.txt')],check=True)
         text=(OUT/f'{name}.txt').read_text(errors='ignore')
@@ -28,7 +33,7 @@ for name,url in POOLS.items():
         text=data.decode('utf-8','ignore')
     text=re.sub(r'[ \t]+',' ',text); text=re.sub(r'\n{3,}','\n\n',text)
     texts[name]=text; (OUT/f'{name}.txt').write_text(text)
-    summary[name]={'url':url,'status':st,'bytes':len(data),'sha256':hashlib.sha256(data).hexdigest(),'chars':len(text)}
+    summary[name]={'url':url,'source_used':src,'status':st,'bytes':len(data),'sha256':hashlib.sha256(data).hexdigest(),'chars':len(text)}
     print(name,st,len(data),len(text))
 # paragraph index
 paras=[]
