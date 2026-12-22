@@ -10,16 +10,19 @@ POOLS={
 OUT=pathlib.Path('out'); (OUT/'pages').mkdir(parents=True,exist_ok=True)
 UA={'User-Agent':'LentResearch ep37-visuals lentjay-AI-tech@users.noreply.github.com','Accept-Encoding':'identity'}
 def fetch(url):
-    req=urllib.request.Request(url,headers=UA)
-    with urllib.request.urlopen(req,timeout=120) as r: return r.status,r.read()
+    r=subprocess.run(['curl','-sSL','--fail','--retry','2','--retry-delay','5','--connect-timeout','20','--max-time','240','-A',UA['User-Agent'],'-w','\n%{http_code}',url],capture_output=True,timeout=300)
+    if r.returncode: raise RuntimeError(f'curl {r.returncode} {r.stderr.decode()[:200]}')
+    data,code=r.stdout.rsplit(b'\n',1); return int(code),data
 summary={}
 texts={}
 for name,url in POOLS.items():
-    try:
-        st,data=fetch(url); src='direct-sec'
-    except Exception as e:
-        print(name,'direct failed',e,'-> wayback raw snapshot of same SEC URL')
-        st,data=fetch('https://web.archive.org/web/20240000000000id_/'+url); src='wayback-snapshot-of-sec-url'
+    st=data=None; src=None
+    for label,u in [('direct-sec',url),('wayback-snapshot-of-sec-url','https://web.archive.org/web/20240000000000id_/'+url),('wayback-http','http://web.archive.org/web/2id_/'+url)]:
+        try:
+            st,data=fetch(u); src=label; break
+        except Exception as e: print(name,label,'failed',e)
+    if data is None:
+        summary[name]={'url':url,'status':'FETCH_FAILED_ALL_ROUTES'}; continue
     (OUT/f'{name}.bin').write_bytes(data)
     if name=='SEC06':
         subprocess.run(['pdftotext','-layout',str(OUT/f'{name}.bin'),str(OUT/f'{name}.txt')],check=True)
