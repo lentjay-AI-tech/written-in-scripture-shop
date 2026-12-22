@@ -53,6 +53,9 @@ def norm_map(text):
     prev_space = True
     while i < n:
         c = text[i]
+        if text.startswith("{**", i):
+            j = text.find("}", i)
+            if j > i: i = j + 1; continue
         if c == "<":
             j = text.find(">", i)
             if j > i and j - i < 40: i = j + 1; continue
@@ -73,7 +76,7 @@ def norm(s): return norm_map(s)[0].strip()
 
 def fetch_one(url):
     for u in [url, "https://web.archive.org/web/20240000000000id_/" + url]:
-        r = subprocess.run(["curl","-sSL","--fail","--retry","4","--retry-delay","5",
+        r = subprocess.run(["curl","-sSL","--fail","--retry","5","--retry-delay","10","--retry-all-errors",
                             "--connect-timeout","20","--max-time","240","-A",UA,u],
                            capture_output=True, timeout=400)
         if r.returncode == 0 and len(r.stdout) > 500: return u, r.stdout
@@ -82,6 +85,7 @@ def fetch(url):
     urls = url if isinstance(url, list) else [url]
     used, datas = [], []
     for u in urls:
+        import time; time.sleep(3)
         used_u, data = fetch_one(u)
         if data is not None: used.append(used_u); datas.append((u, data))
     return (used, datas) if datas else (None, None)
