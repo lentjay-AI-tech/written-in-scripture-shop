@@ -77,9 +77,9 @@ def norm(s): return norm_map(s)[0].strip()
 
 def fetch_one(url):
     for u in [url, "https://web.archive.org/web/20240000000000id_/" + url]:
-        r = subprocess.run(["curl","-sSL","--fail","--retry","5","--retry-delay","10","--retry-all-errors",
-                            "--connect-timeout","20","--max-time","240","-A",UA,u],
-                           capture_output=True, timeout=400)
+        r = subprocess.run(["curl","-sSL","--fail","--retry","2","--retry-delay","5","--retry-all-errors",
+                            "--connect-timeout","15","--max-time","90","-A",UA,u],
+                           capture_output=True, timeout=320)
         if r.returncode == 0 and len(r.stdout) > 500: return u, r.stdout
     return None, None
 def fetch(url):
@@ -108,6 +108,7 @@ shots = plan["shots"]; assert len(shots) == 550
 # ---------- GATE 1: pools + phrase verify ----------
 texts, pool_summary = {}, {}
 for name, url in POOLS.items():
+    print("fetching", name, flush=True)
     used, datas = fetch(url)
     if not datas:
         pool_summary[name] = {"url": url, "status": "FETCH_FAILED_ALL_ROUTES"}; continue
