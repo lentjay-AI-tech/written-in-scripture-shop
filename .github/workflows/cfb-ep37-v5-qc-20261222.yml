@@ -35,7 +35,7 @@ jobs:
       - name: Full-watch machine QC
         run: |
           set -o pipefail
-          python3 -u ep37-v5/qc_ep37_v5.py 2>&1 | tee qc-out/qc.log
+          mkdir -p qc-out && python3 -u ep37-v5/qc_ep37_v5.py 2>&1 | tee qc-out/qc.log
           ls -lh qc-out/
       - if: always()
         uses: actions/upload-artifact@v4
