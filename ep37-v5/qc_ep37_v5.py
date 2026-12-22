@@ -142,7 +142,9 @@ try:
     from faster_whisper import WhisperModel
     model=WhisperModel("small.en",device="cpu",compute_type="int8")
     run(["ffmpeg","-v","error","-y","-i",MP4,"-map","0:a","-ac","1","-ar","16000","work/audio16k.wav"])
-    segs,info_m=model.transcribe("work/audio16k.wav",beam_size=1,vad_filter=True,word_timestamps=True,language="en")
+    import wave as _w, numpy as _np
+    _wf=_w.open("work/audio16k.wav"); _audio=_np.frombuffer(_wf.readframes(_wf.getnframes()),dtype=_np.int16).astype(_np.float32)/32768.0
+    segs,info_m=model.transcribe(_audio,beam_size=1,vad_filter=True,word_timestamps=True,language="en")
     words=[]
     for seg in segs:
         for w in (seg.words or []): words.append((norm(w.word)[0] if norm(w.word) else "",round(w.start,2),round(w.end,2)))
