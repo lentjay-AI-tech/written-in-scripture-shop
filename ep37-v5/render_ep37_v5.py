@@ -843,14 +843,16 @@ def mux(audio_path):
 mux(final_audio)
 final_loud = loudnorm_measure(final)
 print("FINAL MP4 loudness post-AAC", final_loud, flush=True)
-for attempt in range(3):
+base_audio = final_audio; li0 = float(final_loud["input_i"]); cum_gain = -14.2 - li0
+for attempt in range(4):
     li, tp = float(final_loud["input_i"]), float(final_loud["input_tp"])
     if abs(li+14) <= 0.5 and tp <= -1.0: break
-    gain = -14.2 - li
-    ceil_db = -2.0 - attempt*1.0
+    if attempt > 0: cum_gain += (-14.2 - li)
+    gain = cum_gain
+    ceil_db = -2.0 - attempt*0.7
     limit = 10**(ceil_db/20)
     fixed = WORK/f"final-audio-fix{attempt}.wav"
-    r = run(["ffmpeg","-y","-loglevel","error","-i",str(final_audio),
+    r = run(["ffmpeg","-y","-loglevel","error","-i",str(base_audio),
              "-af",f"aresample=48000,volume={gain:.2f}dB,alimiter=limit={limit:.4f}:attack=1:release=20:level=false,volume=-0.8dB,aresample=48000",
              "-ar","48000","-ac","2",str(fixed)])
     assert r.returncode == 0, r.stderr[:500]
