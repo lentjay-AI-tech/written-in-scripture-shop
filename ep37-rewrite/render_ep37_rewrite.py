@@ -18,14 +18,14 @@ UA = "LentResearch ep37-visuals lentjay-AI-tech@users.noreply.github.com"
 POOLS = {
  "SECPR": "https://www.sec.gov/news/press/2002-135.htm",
  "CNN02": "https://cdn.gmtresearch.com/public-ckfinder/hall-of-shame/Tyco%20International%20Ltd/CNN-com_Three%20Tyco%20execs%20indicted%20for%20fraud_Sep12-2002.pdf",
- "NYT02": "https://cdn.gmtresearch.com/public-ckfinder/hall-of-shame/Tyco%20International%20Ltd/The%20New%20York%20Times_2%20Top%20Tyco%20Executives%20Charged%20With%20$600%20Million%20Fraud%20Scheme_Sep13-2002.pdf",
+ "NYT02": "https://cdn.gmtresearch.com/public-ckfinder/hall-of-shame/Tyco International Ltd/The New York Times_2 Top Tyco Executives Charged With $600 Million Fraud Scheme_Sep13-2002.pdf",
  "COURT08": "https://www.nycourts.gov/Reporter/3dseries/2008/2008_07759.htm",
  "COURT07": "https://law.justia.com/cases/new-york/appellate-division-first-department/2007/2007-08887.html",
- "SEP07": ["https://www.sec.gov/Archives/edgar/data/833444/000110465907052697/a07-17393_28k.htm",
-           "https://www.sec.gov/Archives/edgar/data/1385187/000104746907003022/a2175139zex-99_1.htm"],
+ "SEP07": ["https://www.sec.gov/Archives/edgar/data/1385187/000104746907003022/a2175139zex-99_1.htm",
+           "https://www.sec.gov/Archives/edgar/data/1385187/000104746907003022/0001047469-07-003022.txt"],
  "10K07": "https://www.sec.gov/Archives/edgar/data/833444/000104746907009551/a2180449z10-k.htm",
  "SETTLE07": ["https://www.sec.gov/Archives/edgar/data/833444/000110465907039682/a07-13818_4ex99d1.htm",
-              "https://www.sec.gov/Archives/edgar/data/833444/000110465907039682/a07-13818_48k.htm"],
+           "https://www.sec.gov/Archives/edgar/data/833444/000110465907039682/0001104659-07-039682.txt"],
  "HIST": "https://www.encyclopedia.com/books/politics-and-business-magazines/tyco-international-ltd-0",
  "HIST2": "https://www.fundinguniverse.com/company-histories/tyco-international-ltd-history/",
  "FOOL03": "https://www.fool.com/investing/general/2003/10/30/tycos-toga-bash.aspx",
@@ -59,8 +59,6 @@ def norm_map(text):
         if c.isspace():
             if not prev_space: out.append(" "); mp.append(i); prev_space = True
             i += 1; continue
-        if c in ",.;:!?%)" and out and out[-1] == " ":
-            out.pop(); mp.pop()
         for ch in c.lower():
             out.append(ch); mp.append(i)
         prev_space = False; i += 1
@@ -68,10 +66,11 @@ def norm_map(text):
 def norm(s): return norm_map(s)[0].strip()
 
 def fetch(url):
-    for u in [url, "https://web.archive.org/web/20240000000000id_/" + url,
-              "https://web.archive.org/web/20080000000000id_/" + url,
-              "https://web.archive.org/web/2024/" + url]:
-        r = subprocess.run(["curl","-sSL","--compressed","--fail","--retry","2","--connect-timeout","20",
+    urls = url if isinstance(url, list) else [url]
+    cand = []
+    for u in urls: cand += [u, "https://web.archive.org/web/20240000000000id_/" + u]
+    for u in cand:
+        r = subprocess.run(["curl","-sSL","--fail","--retry","2","--connect-timeout","20",
                             "--max-time","240","-A",UA,u], capture_output=True, timeout=300)
         if r.returncode == 0 and len(r.stdout) > 500: return u, r.stdout
     return None, None
@@ -93,32 +92,15 @@ shots = plan["shots"]; assert len(shots) == 550
 # ---------- GATE 1: pools + phrase verify ----------
 texts, pool_summary = {}, {}
 for name, url in POOLS.items():
-    urls = url if isinstance(url, list) else [url]
-    chunks, used_list = [], []
-    for u in urls:
-        used, data = fetch(u)
-        if data is None:
-            used_list.append({"url": u, "status": "FETCH_FAILED_ALL_ROUTES"}); continue
-        chunks.append(to_text(name, data)); used_list.append({"url": u, "source_used": used})
-    if not chunks:
-        pool_summary[name] = {"url": urls, "status": "FETCH_FAILED_ALL_ROUTES"}; continue
-    t = "\n\n".join(chunks); texts[name] = t
+    used, data = fetch(url)
+    if data is None:
+        pool_summary[name] = {"url": url, "status": "FETCH_FAILED_ALL_ROUTES"}; continue
+    t = to_text(name, data); texts[name] = t
     (WORK/"pools"/f"{name}.txt").write_text(t)
-    pool_summary[name] = {"url": urls, "source_used": used_list, "chars": len(t)}
-    print("pool", name, len(t), used_list, flush=True)
+    pool_summary[name] = {"url": url, "source_used": used, "chars": len(t),
+                          "sha256": hashlib.sha256(data).hexdigest()}
+    print("pool", name, len(t), used, flush=True)
 norms = {k: norm_map(v) for k, v in texts.items()}
-PHRASE_FIX = {
- 44: "until April 1973, when the Tyco board appointed Joseph P. Gaziano chairman, president, and CEO",
- 45: "until April 1973, when the Tyco board appointed Joseph P. Gaziano chairman, president, and CEO",
- 71: "In 1982 Gaziano died suddenly at the age of 47",
- 72: "In 1982 Gaziano died suddenly at the age of 47",
- 438: "falsifying business records in the first degree (eight counts)",
- 454: "aggregate terms of 81/3 to 25 years",
- 455: "concurrent prison terms of 8 1/3 to 25 years on each of the four bonus counts",
- 456: "concurrent prison terms of 8 1/3 to 25 years on each of the four bonus counts",
-}
-for _s in shots:
-    if _s["shot"] in PHRASE_FIX: _s["highlight_phrase"] = PHRASE_FIX[_s["shot"]]
 fails, verified = [], 0
 reuse_counter = {}
 for s in shots:
