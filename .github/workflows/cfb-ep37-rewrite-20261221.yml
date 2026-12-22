@@ -39,14 +39,6 @@ jobs:
           test "$(sha256sum bundle/cfb-infomercial-caption-fixed-2026-12-19.mp4 | cut -d' ' -f1)" = "305e9884b6a604321b54c5a5e8bcb9943b39fed75b1459afed573006d3fd1890"
       - id: mode
         run: echo "mode=$(cat ep37-rewrite/mode.txt 2>/dev/null || echo fetch)" >> "$GITHUB_OUTPUT"
-      - name: Original expanded-pools fetch script (record)
-        if: steps.mode.outputs.mode == 'fetch'
-        run: |
-          set +e
-          mkdir -p out
-          python3 ep37-rewrite/fetch_expanded_pools.py bundle/shotplan-v4-rewrite-2026-12-21.json 2>&1 | tee out/fetch-expanded-orig.log
-          echo "orig script rc=$?" | tee -a out/fetch-expanded-orig.log
-          cp -r out-expanded out/ 2>/dev/null || true
       - name: Render Ep37 rewrite (gate1 inside)
         run: |
           set -o pipefail
