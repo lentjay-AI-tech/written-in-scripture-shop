@@ -21,12 +21,15 @@ POOLS = {
  "NYT02": "https://cdn.gmtresearch.com/public-ckfinder/hall-of-shame/Tyco International Ltd/The New York Times_2 Top Tyco Executives Charged With $600 Million Fraud Scheme_Sep13-2002.pdf",
  "COURT08": "https://www.nycourts.gov/Reporter/3dseries/2008/2008_07759.htm",
  "COURT07": "https://law.justia.com/cases/new-york/appellate-division-first-department/2007/2007-08887.html",
- "SEP07": ["https://www.sec.gov/Archives/edgar/data/1385187/000104746907003022/a2175139zex-99_1.htm",
-           "https://www.sec.gov/Archives/edgar/data/1385187/000104746907003022/0001047469-07-003022.txt"],
+ "SEP07": ["https://www.sec.gov/Archives/edgar/data/1385187/000104746907003022/0001047469-07-003022.txt",
+           "https://www.sec.gov/Archives/edgar/data/833444/000110465907052697/a07-17393_28k.htm"],
  "10K07": "https://www.sec.gov/Archives/edgar/data/833444/000104746907009551/a2180449z10-k.htm",
  "SETTLE07": ["https://www.sec.gov/Archives/edgar/data/833444/000110465907039682/a07-13818_4ex99d1.htm",
-           "https://www.sec.gov/Archives/edgar/data/833444/000110465907039682/0001104659-07-039682.txt"],
- "HIST": "https://www.encyclopedia.com/books/politics-and-business-magazines/tyco-international-ltd-0",
+           "https://www.sec.gov/Archives/edgar/data/833444/000110465907039682/0001104659-07-039682.txt",
+           "https://www.sec.gov/Archives/edgar/data/833444/000110465907039682/a07-13818_48k.htm",
+           "https://www.claimsjournal.com/news/national/2007/05/17/79793.htm"],
+ "HIST": ["https://www.encyclopedia.com/books/politics-and-business-magazines/tyco-international-ltd-0",
+           "https://www.fundinguniverse.com/company-histories/tyco-international-ltd-history/"],
  "HIST2": "https://www.fundinguniverse.com/company-histories/tyco-international-ltd-history/",
  "FOOL03": "https://www.fool.com/investing/general/2003/10/30/tycos-toga-bash.aspx",
  "SEC02": "https://www.sec.gov/litigation/complaints/complr17722.htm",
@@ -57,6 +60,9 @@ def norm_map(text):
         c = {"\u2019":"'","\u2018":"'","\u201c":'"',"\u201d":'"',"\u2014":"-",
              "\u2013":"-","\u00ad":"","\u00a0":" "}.get(c, c)
         if c.isspace():
+            j = i
+            while j < n and text[j].isspace(): j += 1
+            if j < n and text[j] in ",.;:!?%)": i += 1; continue
             if not prev_space: out.append(" "); mp.append(i); prev_space = True
             i += 1; continue
         for ch in c.lower():
@@ -65,15 +71,20 @@ def norm_map(text):
     return "".join(out), mp
 def norm(s): return norm_map(s)[0].strip()
 
-def fetch(url):
-    urls = url if isinstance(url, list) else [url]
-    cand = []
-    for u in urls: cand += [u, "https://web.archive.org/web/20240000000000id_/" + u]
-    for u in cand:
-        r = subprocess.run(["curl","-sSL","--fail","--retry","2","--connect-timeout","20",
-                            "--max-time","240","-A",UA,u], capture_output=True, timeout=300)
+def fetch_one(url):
+    for u in [url, "https://web.archive.org/web/20240000000000id_/" + url]:
+        r = subprocess.run(["curl","-sSL","--fail","--retry","4","--retry-delay","5",
+                            "--connect-timeout","20","--max-time","240","-A",UA,u],
+                           capture_output=True, timeout=400)
         if r.returncode == 0 and len(r.stdout) > 500: return u, r.stdout
     return None, None
+def fetch(url):
+    urls = url if isinstance(url, list) else [url]
+    used, datas = [], []
+    for u in urls:
+        used_u, data = fetch_one(u)
+        if data is not None: used.append(used_u); datas.append((u, data))
+    return (used, datas) if datas else (None, None)
 def to_text(name, data):
     p = WORK/"pools"/f"{name}.bin"; p.parent.mkdir(parents=True, exist_ok=True); p.write_bytes(data)
     if data[:4] == b"%PDF":
@@ -92,10 +103,11 @@ shots = plan["shots"]; assert len(shots) == 550
 # ---------- GATE 1: pools + phrase verify ----------
 texts, pool_summary = {}, {}
 for name, url in POOLS.items():
-    used, data = fetch(url)
-    if data is None:
+    used, datas = fetch(url)
+    if not datas:
         pool_summary[name] = {"url": url, "status": "FETCH_FAILED_ALL_ROUTES"}; continue
-    t = to_text(name, data); texts[name] = t
+    t = "\n\n---\n\n".join(to_text(name, data) for _, data in datas); texts[name] = t
+    data = b"".join(d for _, d in datas)
     (WORK/"pools"/f"{name}.txt").write_text(t)
     pool_summary[name] = {"url": url, "source_used": used, "chars": len(t),
                           "sha256": hashlib.sha256(data).hexdigest()}
