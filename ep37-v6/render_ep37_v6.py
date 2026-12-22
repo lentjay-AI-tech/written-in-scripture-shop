@@ -28,24 +28,20 @@ doc_proof=[]; fails=[]
 for s in shots:
  if s["kind"]!="document": continue
  src,hl=s["source"],s["highlight"]; txt=texts.get(src,"")
- nt=norm(txt); nh=norm(hl); pos=nt.find(nh)
- if pos<0:
-  # try without punctuation
-  nt2=re.sub(r"[.,]","",nt); pos=nt2.find(re.sub(r"[.,]","",nh))
- if pos<0: fails.append((s["shot"],src,hl)); continue
- # excerpt: words around highlight in normalized text, highlight marked
- words=txt.split(); hw=nh.split()
- words=[w.strip("\\u00a0") for w in words]
+ orig=txt.split(); flat=[];owner=[]
+ for oi,w in enumerate(orig):
+  for pc in norm(w).split(): flat.append(pc.strip(".,"));owner.append(oi)
+ hw=[w.strip(".,") for w in norm(hl).split()]
  wi=None
- for i in range(len(words)-len(hw)+1):
-  if [norm(w) for w in words[i:i+len(hw)]]==hw: wi=i;break
- if wi is None:
-  w2=[norm(w).strip(".,") for w in words]; h2=[w.strip(".,") for w in hw]
-  for i in range(len(w2)-len(h2)+1):
-   if w2[i:i+len(h2)]==h2: wi=i;break
- if wi is None: fails.append((s["shot"],src,"word-align")); continue
- a=max(0,wi-16); b=min(len(words),wi+len(hw)+16)
- s["_excerpt"]=words[a:b]; s["_hl_at"]=wi-a; s["_hl_len"]=len(hw)
+ for i in range(len(flat)-len(hw)+1):
+  if flat[i:i+len(hw)]==hw: wi=i;break
+ if wi is None: fails.append((s["shot"],src,hl)); continue
+ o0,o1=owner[wi],owner[wi+len(hw)-1]
+ a=max(0,o0-16);b=min(len(orig),o1+17)
+ s["_excerpt"]=[w for w in orig[a:b] if len(w)<42]; s["_hl_at"]=o0-a; s["_hl_len"]=o1-o0+1
+ # adjust hl_at if junk tokens dropped before it
+ s["_hl_at"]=sum(1 for w in orig[a:o0] if len(w)<42)
+ s["_hl_len"]=sum(1 for w in orig[o0:o1+1] if len(w)<42)
 print("doc phrase verified",110-len(fails),"/110 fails",fails[:5],flush=True)
 assert not fails
 # narration assembly
