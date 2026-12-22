@@ -8,7 +8,7 @@ POOLS={
  '10K02':'https://www.sec.gov/Archives/edgar/data/833444/000104746902008641/a2094116z10-k.txt',
  '8K02':'https://www.sec.gov/Archives/edgar/data/833444/000091205702035700/a2089398z8-k.txt'}
 OUT=pathlib.Path('out'); (OUT/'pages').mkdir(parents=True,exist_ok=True)
-UA={'User-Agent':'ep37-visuals-sourcing research contact via github repo','Accept-Encoding':'identity'}
+UA={'User-Agent':'LentResearch ep37-visuals lentjay-AI-tech@users.noreply.github.com','Accept-Encoding':'identity'}
 def fetch(url):
     req=urllib.request.Request(url,headers=UA)
     with urllib.request.urlopen(req,timeout=120) as r: return r.status,r.read()
