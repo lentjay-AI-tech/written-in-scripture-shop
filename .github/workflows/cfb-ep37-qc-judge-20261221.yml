@@ -3,6 +3,9 @@ name: cfb-ep37-qc-judge-20261221
 # full-duration decode/analysis + sampled frames. $0 public repo. No upload/publish.
 on:
   workflow_dispatch:
+  push:
+    branches: [qc-ep37-rewrite-judge-20261221]
+    paths: ['ep37-qc/**', '.github/workflows/cfb-ep37-qc-judge-20261221.yml']
 permissions: {contents: read, actions: read}
 jobs:
   qc:
