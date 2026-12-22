@@ -347,7 +347,7 @@ def render_seg(si):
   inp=[];fc=[];labels=[]
   for k in range(steps):
    inp+=["-loop","1","-framerate",str(FPS),"-i",str(img_dir/f"shot{si:03d}-{k+1:02d}.jpg")]
-   fc.append(f"[{k}:v]scale=2048:1152,{kb(per[k],1.05)},setsar=1,format=yuv420p[v{k}]");labels.append(f"[v{k}]")
+   fc.append(f"[{k}:v]scale=2048:1152,{kb(per[k],1.11)},setsar=1,eq=brightness=0.035:contrast=1.03,format=yuv420p[v{k}]");labels.append(f"[v{k}]")
   fc.append("".join(labels)+f"concat=n={steps}:v=1:a=0{sub}[v]")
   args=["ffmpeg","-y","-loglevel","error","-threads","1"]+inp+["-filter_complex",";".join(fc),"-map","[v]","-an"]
  elif kind in("own-card","card"):
@@ -359,14 +359,14 @@ def render_seg(si):
        f"drawtext=fontfile={FD}DejaVuSans-Bold.ttf:textfile={WORK}/card{si:03d}m.txt:fontsize=54:fontcolor=0xFFCD3C:x=(w-text_w)/2:y=760,"
        f"drawtext=fontfile={FD}DejaVuSans.ttf:textfile={WORK}/card{si:03d}s.txt:fontsize=34:fontcolor=white:x=(w-text_w)/2:y=845")
   inp=["-loop","1","-framerate",str(FPS),"-i",str(src)] if not str(src).endswith(".webm") else ["-stream_loop","-1","-i",str(src)]
-  vf=f"crop=iw*{cs}:ih*{cs}:iw*{cx}:ih*{cy},scale=2560:1440:force_original_aspect_ratio=increase,crop=2560:1440,{kb(frames,1.14)},setsar=1,format=yuv420p,{txt}{credit if kind=='own-card' else ''}{sub}"
+  vf=f"crop=iw*{cs}:ih*{cs}:iw*{cx}:ih*{cy},scale=2560:1440:force_original_aspect_ratio=increase,crop=2560:1440,{kb(frames,1.16)},setsar=1,eq=brightness=0.035:contrast=1.03,format=yuv420p,{txt}{credit if kind=='own-card' else ''}{sub}"
   args=["ffmpeg","-y","-loglevel","error","-threads","1"]+inp+["-vf",vf,"-map","0:v:0","-an"]
  elif kind=="still":
   src=asset_files[s["source"]]
   # Boies/morgenthau portraits: keep face in frame (top-biased crop)
   if s["source"] in("boies","morgenthau"): cx,cy,cs=0.10,0.0,0.80
   inp=["-i",str(src)]+overlay_in
-  base=f"crop=iw*{cs}:ih*{cs}:iw*{cx}:ih*{cy},scale=2560:1440:force_original_aspect_ratio=increase,crop=2560:1440,{kb(frames)},setsar=1,format=yuv420p"
+  base=f"crop=iw*{cs}:ih*{cs}:iw*{cx}:ih*{cy},scale=2560:1440:force_original_aspect_ratio=increase,crop=2560:1440,{kb(frames,1.16)},setsar=1,eq=brightness=0.035:contrast=1.03,format=yuv420p"
   if overlay_in:
    fc=f"[0:v]{base}[bg];[bg][1:v]{ov}format=yuv420p{credit}{sub}[v]"
    args=["ffmpeg","-y","-loglevel","error","-threads","1"]+inp+["-filter_complex",fc,"-map","[v]","-an"]
@@ -374,10 +374,10 @@ def render_seg(si):
    args=["ffmpeg","-y","-loglevel","error","-threads","1"]+inp+["-vf",base+credit+sub,"-map","0:v:0","-an"]
  elif kind=="video":
   src=asset_files[s["source"]];sd=dur(src)
-  start=((occ-1)*13.7)%max(sd-dur_s-1,1) if sd>dur_s+2 else 0
+  start=2.0+((occ-1)*13.7)%max(sd-dur_s-3,1) if sd>dur_s+4 else 0
   half=frames//2
   inp=["-stream_loop","-1","-ss",f"{start:.2f}","-t",f"{dur_s+1:.3f}","-i",str(src)]+overlay_in
-  fc=(f"[0:v]scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080,fps={FPS},setsar=1,format=yuv420p,split[va][vb];"
+  fc=(f"[0:v]scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080,fps={FPS},setsar=1,eq=brightness=0.035:contrast=1.03,format=yuv420p,split[va][vb];"
       f"[vb]scale=2400:1350,crop=1920:1080:960-960+{int(cx*300)}:{int(cy*200)}[vb2];"
       f"[va]trim=end_frame={half},setpts=PTS-STARTPTS[v1];[vb2]trim=start_frame={half},setpts=PTS-STARTPTS[v2];"
       f"[v1][v2]concat=n=2:v=1:a=0[vc]")
