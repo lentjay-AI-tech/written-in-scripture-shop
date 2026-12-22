@@ -9,7 +9,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils fonts-dejavu-core && pip install -q pillow
-      - run: python3 ep37-bclass/gh_docpool.py
+      - run: python3 ep37-bclass/gh_render_selected.py
       - if: always()
         uses: actions/upload-artifact@v4
-        with: {name: ep37-bclass-docpools, path: "out/*.txt\nout/*.json", retention-days: 7}
+        with: {name: ep37-bclass-selected, path: out-selected, retention-days: 7}
