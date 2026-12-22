@@ -1,0 +1,49 @@
+name: cfb-ep37-qc-judge-20261221
+# Thelma Schoonmaker QC judge: decrypt Ep37 rewrite artifact GitHub-side, machine
+# full-duration decode/analysis + sampled frames. $0 public repo. No upload/publish.
+on:
+  workflow_dispatch:
+permissions: {contents: read, actions: read}
+jobs:
+  qc:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          pip install -q pillow faster-whisper
+      - name: Download + decrypt bound artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EP37_REBUILD_KEY: ${{ secrets.EP37_REBUILD_KEY }}
+        run: |
+          set -euo pipefail
+          mkdir -p artifact work
+          gh api repos/${{ github.repository }}/actions/artifacts/17530256420/zip > artifact.zip
+          unzip -q artifact.zip -d artifact
+          find artifact -type f | sort; ls -lh artifact
+          cat artifact/final.sha256 || true
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:EP37_REBUILD_KEY \
+            -in artifact/EP37-REWRITE-2026-12-21.mp4.enc -out work/EP37-REWRITE-2026-12-21.mp4
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:EP37_REBUILD_KEY \
+            -in artifact/EP37-REWRITE-2026-12-21.srt.enc -out work/EP37-REWRITE-2026-12-21.srt
+          cp artifact/chapters-retimed.json work/ || true
+          cp artifact/verify.json qcout-verify.json || true
+          sha256sum work/EP37-REWRITE-2026-12-21.mp4
+          test "$(sha256sum work/EP37-REWRITE-2026-12-21.mp4 | cut -d' ' -f1)" = \
+            "329509437be74a7a64e93c18acee2585acd241ca7e1288d0e43f076d453f5d90"
+      - name: Machine full-watch QC
+        run: python3 -u ep37-qc/qc.py 2>&1 | tee qc.log
+      - if: always()
+        run: |
+          mkdir -p qcout; cp qc.log qcout/ || true; cp qcout-verify.json qcout/ || true
+          ls -lhR qcout | head -60
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cfb-ep37-qc-judge-${{ github.run_id }}
+          retention-days: 7
+          path: qcout/
