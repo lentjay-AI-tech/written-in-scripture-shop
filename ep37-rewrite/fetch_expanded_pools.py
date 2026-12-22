@@ -8,10 +8,10 @@ import json, pathlib, re, subprocess, sys
 POOLS = {
  "SECPR": "https://www.sec.gov/news/press/2002-135.htm",
  "CNN02": "https://cdn.gmtresearch.com/public-ckfinder/hall-of-shame/Tyco%20International%20Ltd/CNN-com_Three%20Tyco%20execs%20indicted%20for%20fraud_Sep12-2002.pdf",
- "NYT02": "https://cdn.gmtresearch.com/public-ckfinder/hall-of-shame/Tyco%20International%20Ltd/The%20New%20York%20Times_2%20Top%20Tyco%20Executives%20Charged%20With%20$600%20Million%20Fraud%20Scheme_Sep13-2002.pdf",
+ "NYT02": "https://cdn.gmtresearch.com/public-ckfinder/hall-of-shame/Tyco International Ltd/The New York Times_2 Top Tyco Executives Charged With $600 Million Fraud Scheme_Sep13-2002.pdf",
  "COURT08": "https://www.nycourts.gov/Reporter/3dseries/2008/2008_07759.htm",
  "COURT07": "https://law.justia.com/cases/new-york/appellate-division-first-department/2007/2007-08887.html",
- "SEP07": "https://www.sec.gov/Archives/edgar/data/833444/000110465907052697/a07-17393_28k.htm",
+ "SEP07": "https://www.sec.gov/Archives/edgar/data/1385187/000104746907003022/a2175139zex-99_1.htm",
  "10K07": "https://www.sec.gov/Archives/edgar/data/833444/000104746907009551/a2180449z10-k.htm",
  "SETTLE07": "https://www.sec.gov/Archives/edgar/data/833444/000110465907039682/a07-13818_4ex99d1.htm",
  "HIST": "https://www.encyclopedia.com/books/politics-and-business-magazines/tyco-international-ltd-0",
@@ -21,7 +21,7 @@ POOLS = {
 UA = "LentResearch ep37-visuals lentjay-AI-tech@users.noreply.github.com"
 def fetch(url):
     for u in [url, "https://web.archive.org/web/20240000000000id_/" + url]:
-        r = subprocess.run(["curl","-sSL","--compressed","--fail","--retry","2","--connect-timeout","20","--max-time","240","-A",UA,u],
+        r = subprocess.run(["curl","-sSL","--fail","--retry","2","--connect-timeout","20","--max-time","240","-A",UA,u],
                            capture_output=True, timeout=300)
         if r.returncode == 0 and len(r.stdout) > 500:
             return u, r.stdout
