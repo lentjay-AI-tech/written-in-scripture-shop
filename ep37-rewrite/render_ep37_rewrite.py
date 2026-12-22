@@ -261,7 +261,7 @@ def canon_seq(tokens):
 def whisper(wav):
     from faster_whisper import WhisperModel
     last = None
-    for model_name in ("distil-large-v3", "small.en", "base.en"):
+    for model_name in ("large-v3", "distil-large-v3", "small.en"):
         try:
             m = WhisperModel(model_name, device="cpu", compute_type="int8", cpu_threads=4)
             print("whisper model", model_name, flush=True); break
@@ -468,19 +468,25 @@ def wrap_words(draw, words, fnt, max_w):
     if cur: lines.append(cur)
     return lines
 def clean_excerpt(t):
-    t = re.sub(r"<[^>]{1,30}>", " ", t); t = " ".join(t.split())
+    t = re.sub(r"<[^>]{1,30}>", " ", t)
+    t = re.sub(r"https?://\S+", " ", t)
+    words = []
+    for w in t.split():
+        if sum(c.isalnum() or c in ".,;:'\"()$%/-" for c in w) >= max(1, len(w)-1) and len(w) < 40:
+            words.append(w)
+    t = " ".join(words)
     return t.strip(" .;,-") + ("…" if t else "")
 def doc_image(s, angle):
     src = s["source"]; text = texts[src]
     hs, he = s["_hl_orig_start"], s["_hl_orig_end"]
     pad = 620 if angle == "a" else 300
-    excerpt = clean_excerpt(text[max(0,hs-pad):he+pad])
+    a0 = max(0, hs-pad); a0 = text.find(" ", a0) + 1 if a0 else 0
+    excerpt = clean_excerpt(text[a0:he+pad])
     hl_words = norm(s["highlight_phrase"]).split()
     img = Image.new("RGB", (1920,1080), (13,17,28)); d = ImageDraw.Draw(img)
     d.rectangle([0,0,1920,10], fill=(190,30,35))
     d.text((90,42), "CLOSED FOR BUSINESS  •  CASE FILE: TYCO", fill=(235,235,240),
            font=font("DejaVuSans-Bold.ttf", 30))
-    d.text((1830,42), angle.upper(), fill=(190,30,35), font=font("DejaVuSans-Bold.ttf", 30), anchor="ra")
     title = s["source_title"]
     d.text((90,92), title[:96], fill=(170,180,200), font=font("DejaVuSans.ttf", 27))
     # paper card
@@ -513,7 +519,7 @@ def doc_image(s, angle):
             d.text((x,y), w, fill=(22,22,26), font=fnt)
             x += wlen; word_i += 1
         y += lh
-    credit = s["credit"][:150]
+    credit = s["credit"][:72]
     d.text((90,985), credit, fill=(150,160,180), font=font("DejaVuSans.ttf", 23))
     d.text((1830,985), "EXHIBIT", fill=(120,130,150), font=font("DejaVuSans-Bold.ttf", 23), anchor="ra")
     return img
