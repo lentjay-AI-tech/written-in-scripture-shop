@@ -1,0 +1,46 @@
+name: cfb-ep37-v5-qc-20261222
+# Thelma Schoonmaker fresh full-watch QC, Ep37 v5 hash-bound. No upload/publish/delete.
+on:
+  workflow_dispatch:
+  push:
+    branches: [ep37-v5]
+    paths: ['ep37-v5/qc-trigger.txt']
+concurrency: {group: cfb-ep37-v5-qc-20261222, cancel-in-progress: false}
+permissions: {contents: read, actions: read}
+jobs:
+  qc:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core tesseract-ocr
+          pip install -q faster-whisper
+          ffmpeg -version | head -1; nproc; free -m | head -2; df -h . | tail -1
+      - name: Download v5 artifact, decrypt, hash-bind
+        env:
+          GH_TOKEN: "${{ github.token }}"
+          EP37_REBUILD_KEY: "${{ secrets.EP37_REBUILD_KEY }}"
+        run: |
+          set -euo pipefail
+          gh run download 51106628325 -R "${{ github.repository }}" -n cfb-ep37-v5-51106628325 -D art
+          find art -type f -exec ls -lh {} \;
+          mkdir -p work
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:EP37_REBUILD_KEY -in art/EP37-V5-2026-12-22.mp4.enc -out work/EP37-V5-2026-12-22.mp4
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:EP37_REBUILD_KEY -in art/EP37-V5-2026-12-22.srt.enc -out work/EP37-V5-2026-12-22.srt
+          sha256sum work/EP37-V5-2026-12-22.mp4
+          test "$(sha256sum work/EP37-V5-2026-12-22.mp4 | cut -d' ' -f1)" = "1b65a242273e0075ef6c42b208220711ea1958bed0773a9698c7d4efb5b0856b"
+      - name: Full-watch machine QC
+        run: |
+          set -o pipefail
+          python3 -u ep37-v5/qc_ep37_v5.py 2>&1 | tee qc-out/qc.log
+          ls -lh qc-out/
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cfb-ep37-v5-qc-${{ github.run_id }}
+          retention-days: 7
+          if-no-files-found: warn
+          path: qc-out/
