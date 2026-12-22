@@ -18,7 +18,8 @@ UA = "LentResearch ep37-visuals lentjay-AI-tech@users.noreply.github.com"
 POOLS = {
  "SECPR": "https://www.sec.gov/news/press/2002-135.htm",
  "CNN02": "https://cdn.gmtresearch.com/public-ckfinder/hall-of-shame/Tyco%20International%20Ltd/CNN-com_Three%20Tyco%20execs%20indicted%20for%20fraud_Sep12-2002.pdf",
- "NYT02": "https://cdn.gmtresearch.com/public-ckfinder/hall-of-shame/Tyco International Ltd/The New York Times_2 Top Tyco Executives Charged With $600 Million Fraud Scheme_Sep13-2002.pdf",
+ "NYT02": ["https://www.nytimes.com/2002/09/13/business/2-top-tyco-executives-charged-with-600-million-fraud-scheme.html",
+           "https://cdn.gmtresearch.com/public-ckfinder/hall-of-shame/Tyco International Ltd/The New York Times_2 Top Tyco Executives Charged With $600 Million Fraud Scheme_Sep13-2002.pdf"],
  "COURT08": "https://www.nycourts.gov/Reporter/3dseries/2008/2008_07759.htm",
  "COURT07": "https://law.justia.com/cases/new-york/appellate-division-first-department/2007/2007-08887.html",
  "SEP07": ["https://www.sec.gov/Archives/edgar/data/1385187/000104746907003022/0001047469-07-003022.txt",
