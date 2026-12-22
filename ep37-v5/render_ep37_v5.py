@@ -423,8 +423,12 @@ srt_entries.sort()
 # sidecar overlaps = 0: clamp each end to next start
 clamped = []
 for i,(st,en,tx) in enumerate(srt_entries):
-    if i+1 < len(srt_entries): en = min(en, srt_entries[i+1][0])
-    clamped.append((st, max(en, st+0.05), tx))
+    if clamped and st < clamped[-1][0]+0.05: st = clamped[-1][0]+0.05
+    if i+1 < len(srt_entries): en = min(en, max(srt_entries[i+1][0], st+0.04))
+    clamped.append((st, max(en, st+0.04), tx))
+for i in range(len(clamped)-1):
+    if clamped[i][1] > clamped[i+1][0]:
+        clamped[i] = (clamped[i][0], clamped[i+1][0], clamped[i][2])
 srt_entries = clamped
 srt_overlaps = sum(1 for i in range(len(srt_entries)-1) if srt_entries[i][1] > srt_entries[i+1][0])
 srt_text = "\n\n".join(f"{i+1}\n{srt_ts(st)} --> {srt_ts(en)}\n{tx}"
