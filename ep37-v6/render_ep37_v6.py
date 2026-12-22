@@ -113,7 +113,7 @@ def whisper(wav):
  from faster_whisper import WhisperModel
  import numpy as np
  model=None
- for name in("distil-large-v3","large-v3","small.en"):
+ for name in("large-v3","distil-large-v3","small.en"):
   try: model=WhisperModel(name,device="cpu",compute_type="int8",cpu_threads=4);print("whisper",name,flush=True);break
   except Exception as e: print("model fail",name,str(e)[:150],flush=True)
  raw=subprocess.check_output(["ffmpeg","-v","error","-i",str(wav),"-ac","1","-ar","16000","-f","f32le","-"])
@@ -331,7 +331,7 @@ CROPS=[(0.00,0.00,1.00),(0.06,0.04,0.88),(0.12,0.08,0.80),(0.03,0.12,0.85),(0.15
 def render_seg(si):
  s=shots[si];frames=s["_f1"]-s["_f0"];dur_s=frames/FPS;out=seg_dir/f"shot{si:03d}.mp4"
  if seg_ok(out,frames): return si,"reuse"
- sub=f",drawbox=x=0:y=1054:w='1920*(t+{s['_t0']:.2f})/{total_dur:.2f}':h=6:color=0xBE1E23@0.9:t=fill,subtitles={seg_ass}/shot{si:03d}.ass"
+ sub=f",drawbox=x=0:y=1054:w='1920*(t+{s['_t0']:.2f})/{total_dur:.2f}':h=6:color=0xBE1E23@0.9:t=fill,drawbox=x='mod(t*300,1880)':y=1044:w=40:h=10:color=0xFFCD3C@0.95:t=fill,subtitles={seg_ass}/shot{si:03d}.ass"
  credit=(f",drawtext=fontfile={FD}DejaVuSans.ttf:textfile={credit_dir}/shot{si:03d}.txt:fontsize=22:fontcolor=white@0.9:box=1:boxcolor=black@0.5:boxborderw=8:x=24:y=24")
  kind=s["kind"];occ=s.get("occ",1);cx,cy,cs=CROPS[(occ-1)%len(CROPS)]
  zoom_in=occ%2==1
