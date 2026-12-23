@@ -1,1 +1,1 @@
-v9 render trigger 3 doc-highlight-fix
+v9 render trigger 4 doc-proof-hook
