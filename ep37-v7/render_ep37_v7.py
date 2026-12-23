@@ -27,45 +27,46 @@ QUERIES={
  "fire":["fire sprinkler head ceiling","fire alarm pull station","smoke detector ceiling","fire extinguisher wall","security camera close up wall","fire sprinkler pipes industrial","burglar alarm keypad","fire hydrant New York street"],
  "health":["hospital building exterior","medical laboratory scientist","surgical instruments sterile","pharmacy shelves medicine","MRI scanner hospital","ambulance city street","medical devices factory","doctor hospital corridor"],
  "factory":["electronics factory assembly workers","circuit board manufacturing","industrial factory workers machinery","warehouse forklift logistics","undersea cable ship deck","electrical connectors macro","factory production line workers","shipping containers port crane"],
- "sardinia":["Porto Cervo Sardinia marina","Sardinia coast turquoise sea","luxury yacht marina Mediterranean","Sardinia beach aerial","Costa Smeralda Sardinia","yacht deck Mediterranean sea"],
+ "sardinia":["Sardinia","Porto Cervo","luxury yacht","Sardinia coast","Porto Cervo Sardinia marina","Sardinia coast turquoise sea","luxury yacht marina Mediterranean","Sardinia beach aerial","Costa Smeralda Sardinia","yacht deck Mediterranean sea"],
  "bermuda":["Hamilton Bermuda harbour","Bermuda pink sand beach","Front Street Hamilton Bermuda","Bermuda coastline aerial","Bermuda houses pastel"],
  "luxury":["Fifth Avenue luxury storefront","luxury apartment living room Manhattan","Metropolitan Museum of Art interior","Monet water lilies painting museum","Renoir painting museum gallery","luxury bathroom marble shower","art gallery paintings wall","Central Park luxury buildings"],
  "finance":["New York Stock Exchange trading floor","Wall Street sign New York","stock market chart screen","NYSE building columns Broad Street","financial district Manhattan towers","stock ticker display"],
  "corporate":["corporate office building glass facade","boardroom conference table office","Princeton New Jersey street","office building lobby corporate","skyscraper glass facade looking up","business district office towers"],
  "lab":["research laboratory scientist 1960","Waltham Massachusetts street","laboratory equipment vintage","university research laboratory"],
- "press":["newspaper printing press rollers","stack of newspapers printing","newsroom journalists desks","printing press paper rolls"],
+ "press":["printing press","newspaper stack","newspaper printing press rollers","stack of newspapers printing","newsroom journalists desks","printing press paper rolls"],
  "place":["Boca Raton Florida aerial","Newark New Jersey downtown","Florida luxury homes palm trees","New Hampshire small town main street"],
 }
 def commons_resolve(theme,query,used_titles):
  api="https://commons.wikimedia.org/w/api.php?"+urllib.parse.urlencode({
   "action":"query","format":"json","generator":"search","gsrsearch":f"filetype:bitmap {query}",
-  "gsrnamespace":6,"gsrlimit":20,"prop":"imageinfo","iiprop":"url|size|extmetadata","iiurlwidth":1920})
+  "gsrnamespace":6,"gsrlimit":40,"prop":"imageinfo","iiprop":"url|size|extmetadata","iiurlwidth":1920})
  req=urllib.request.Request(api,headers={"User-Agent":UA})
  try: data=json.load(urllib.request.urlopen(req,timeout=60))
  except Exception as e: print("commons fail",query,str(e)[:120],flush=True); return None
- pages=sorted((data.get("query",{}).get("pages",{}) or {}).values(),key=lambda x:x.get("index",99))
- bad=("logo","map","diagram","coat of arms","flag of","seal of","chart","graph","screenshot","poster","stamp","coin","banknote","signature","portrait of","drawing","painting of claude","bearded")
+ pages=sorted((data.get("query",{}).get("pages",{}) or {}).values(),key=lambda x:x.get("index",99)); found=[]
+ bad=("logo","map of","diagram","coat of arms","flag of","seal of","screenshot","stamp","coin","banknote","signature","portrait of","bearded")
  for pg in pages:
   title=pg.get("title",""); low=title.lower()
   if title in used_titles or any(b in low for b in bad): continue
   ii=(pg.get("imageinfo") or [{}])[0]; w,h=ii.get("width",0),ii.get("height",0)
-  if w<1500 or h<850 or w/max(h,1)<1.25: continue
-  if not low.endswith((".jpg",".jpeg")): continue
+  if w<1280 or h<700 or w/max(h,1)<1.2: continue
+  if not low.endswith((".jpg",".jpeg",".png")): continue
   em=ii.get("extmetadata",{}) or {}
   lic=(em.get("LicenseShortName",{}) or {}).get("value","")
   if not any(x in lic for x in("CC","Public domain","PD")): continue
   artist=re.sub(r"<[^>]+>","",(em.get("Artist",{}) or {}).get("value","")).strip() or "Wikimedia Commons contributor"
   artist=html.unescape(artist)[:90]
   used_titles.add(title)
-  return {"label":title[5:].rsplit(".",1)[0].replace("_"," ")[:110],
+  found.append({"label":title[5:].rsplit(".",1)[0].replace("_"," ")[:110],
           "credit":f"{artist}, {lic}, via Wikimedia Commons",
-          "url":ii.get("thumburl") or ii.get("url",""),"commons_title":title,"theme":theme}
- return None
+          "url":ii.get("thumburl") or ii.get("url",""),"commons_title":title,"theme":theme})
+  if len(found)>=2: break
+ return found
 pool={}; used_titles={v.get("commons_title") for v in sources.values()}
 for theme,qs in QUERIES.items():
  for qi,q in enumerate(qs):
-  info=commons_resolve(theme,q,used_titles)
-  if info: name=f"v7-{theme}-{qi}"; sources[name]=info; pool[name]=theme
+  for k,info in enumerate(commons_resolve(theme,q,used_titles) or []):
+   name=f"v7-{theme}-{qi}-{k}"; sources[name]=info; pool[name]=theme
 print("v7 pool sources",len(pool),collections.Counter(pool.values()),flush=True)
 assert len(pool)>=48, len(pool)
 def theme_of(s):
