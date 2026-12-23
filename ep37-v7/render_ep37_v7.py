@@ -311,7 +311,7 @@ asr["no_prompt"]={"pre":np1,"post":np2,
  "literal_deletions_only_pct":round(100*(np1["literal_deletions"]+np2["literal_deletions"])/(np1["literal_ref"]+np2["literal_ref"]),3),
  "syn_missing_pct":round(100*(np1["missing_literal"]+np2["missing_literal"])/(np1["ref"]+np2["ref"]),3),
  "waiver_claimed":False}
-print("ASR",json.dumps(asr)[:1400],flush=True)
+print("ASR",json.dumps({k:asr[k] for k in("deletions","substitutions","insertions","missing_literal","missing_literal_pct")}),"NO_PROMPT",json.dumps({k:asr["no_prompt"][k] for k in("literal_missing","literal_ref","literal_missing_pct","literal_deletions_only_pct","syn_missing_pct","waiver_claimed")}),flush=True)
 narr_end=post_off+post_dur;total_dur=narr_end+GAP+4.0
 shot_w0={};wi=0
 for si,s in enumerate(shots):
@@ -501,12 +501,13 @@ def render_seg(si):
   inp=[];fc=[];labels=[]
   for k in range(steps):
    inp+=["-loop","1","-framerate",str(FPS),"-i",str(img_dir/f"shot{si:03d}-{k+1:02d}.jpg")]
-   fc.append(f"[{k}:v]scale=1920:1080,{kb(per[k],1.025)},setsar=1,format=yuv420p[v{k}]");labels.append(f"[v{k}]")
+   fc.append(f"[{k}:v]scale=1920:1080,{kb(per[k],1.045)},setsar=1,format=yuv420p[v{k}]");labels.append(f"[v{k}]")
   ic=asset_files[s["_intercut"]]; inp+=["-loop","1","-framerate",str(FPS),"-i",str(ic)]
   fc.append(f"[{steps}:v]crop=iw*0.88:ih*0.88:iw*0.06:ih*0.06,scale=2560:1440:force_original_aspect_ratio=increase,crop=2560:1440,{kb(tail,1.14)},setsar=1,eq=brightness=0:contrast=1.06:saturation=1.08:gamma=1.0,format=yuv420p[v{steps}]")
   labels.append(f"[v{steps}]")
   fc.append("".join(labels)+f"concat=n={steps+1}:v=1:a=0[vc]")
-  fc.append(f"[vc]drawtext=fontfile={FD}DejaVuSans.ttf:textfile={credit_dir}/shot{si:03d}.txt:fontsize=22:fontcolor=white@0.9:box=1:boxcolor=black@0.5:boxborderw=8:x=24:y=24:enable='gte(t\\,{doc_frames/FPS:.3f})'{sub}[v]")
+  fc.append(f"[vc]drawbox=x=70:y=988:w='1780*min(t/{doc_frames/FPS:.3f},1)':h=6:color=0xFFCD3C@0.95:t=fill:enable='lt(t\\,{doc_frames/FPS:.3f})'[vu]")
+  fc.append(f"[vu]drawtext=fontfile={FD}DejaVuSans.ttf:textfile={credit_dir}/shot{si:03d}.txt:fontsize=22:fontcolor=white@0.9:box=1:boxcolor=black@0.5:boxborderw=8:x=24:y=24:enable='gte(t\\,{doc_frames/FPS:.3f})'{sub}[v]")
   args=["ffmpeg","-y","-loglevel","error","-threads","1"]+inp+["-filter_complex",";".join(fc),"-map","[v]","-an"]
  elif kind in("own-card","card"):
   bed=s.get("bed_source","tyco-hq");src=asset_files[bed]
@@ -675,7 +676,7 @@ for si,s in enumerate(shots):
  found=sum(1 for x in toks if x in txt)
  junk=[j for j in("<page>","{**","fi-om","hancial","facebook tweet","email to a friend") if j in txt]
  doc_final.append({"shot":s["shot"],"source":s["source"],"t":round(t,2),"ocr_found":found,"ocr_tokens":len(toks),
-  "ratio":round(found/max(len(toks),1),3),"junk":junk,"in_frame_zoom_max":1.025})
+  "ratio":round(found/max(len(toks),1),3),"junk":junk,"in_frame_zoom_max":1.045})
 json.dump(doc_final,open(OUT/"doc-final-frame-proof.json","w"),indent=1)
 doc_final_pass=sum(1 for d in doc_final if d["ratio"]>=0.6 and not d["junk"])
 print(f"DOC FINAL FRAMES {doc_final_pass}/{len(doc_final)}",flush=True)
@@ -739,3 +740,6 @@ pkg["end_screen"]=es
 json.dump(pkg,open(OUT/"upload-package-PRIVATE-HOLD-v7-2026-12-22.json","w"),indent=1)
 print("PACKAGE v7 written credits",len(credits),"scorecard",scorecard["verified_200"],"links",sum(1 for x in link_checks if x["ok"]),"/",len(link_checks),flush=True)
 print("VERIFY DONE",flush=True)
+assert not verify["zero_holes_over_0.30s"] and not verify["black_over_0.1s"] and not verify["freeze_over_3s"], verify
+assert doc_final_pass==len(doc_final)==110
+assert abs(float(fl["input_i"])+14)<=0.5 and float(fl["input_tp"])<=-1.0
