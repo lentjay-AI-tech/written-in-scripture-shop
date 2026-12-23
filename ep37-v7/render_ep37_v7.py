@@ -19,7 +19,7 @@ plan=json.loads((BUNDLE/"shotplan-v6.json").read_text()); shots=plan["shots"]; s
 assert len(shots)==401
 
 # ===== v7 plan transform: cap6/source, banned generic out, hook dedupe, doc intercut =====
-import urllib.parse,urllib.request,collections
+import urllib.parse,urllib.request,collections,time
 BANNED={"printing","security-cam","medical","assembly","monet","renoir","handcuffs","adt-logo","te-logo","rome","sardinia-drone"}
 QUERIES={
  "nyc":["Manhattan skyline Hudson River","Times Square New York night","Brooklyn Bridge Manhattan","Central Park Manhattan aerial","Grand Central Terminal interior","New York City subway station","Manhattan street traffic yellow cab","Empire State Building view","One World Trade Center skyline","Hudson Yards Manhattan","Chrysler Building New York","Fifth Avenue Manhattan street"],
@@ -40,9 +40,13 @@ def commons_resolve(theme,query,used_titles):
  api="https://commons.wikimedia.org/w/api.php?"+urllib.parse.urlencode({
   "action":"query","format":"json","generator":"search","gsrsearch":f"filetype:bitmap {query}",
   "gsrnamespace":6,"gsrlimit":40,"prop":"imageinfo","iiprop":"url|size|extmetadata","iiurlwidth":1920})
- req=urllib.request.Request(api,headers={"User-Agent":UA})
- try: data=json.load(urllib.request.urlopen(req,timeout=60))
- except Exception as e: print("commons fail",query,str(e)[:120],flush=True); return None
+ data=None
+ for att in range(5):
+  req=urllib.request.Request(api,headers={"User-Agent":UA})
+  try: data=json.load(urllib.request.urlopen(req,timeout=60)); break
+  except Exception as e:
+   print("commons retry",query,att,str(e)[:100],flush=True); time.sleep(3*(att+1))
+ if data is None: return []
  pages=sorted((data.get("query",{}).get("pages",{}) or {}).values(),key=lambda x:x.get("index",99)); found=[]
  bad=("logo","map of","diagram","coat of arms","flag of","seal of","screenshot","stamp","coin","banknote","signature","portrait of","bearded")
  for pg in pages:
@@ -65,6 +69,7 @@ def commons_resolve(theme,query,used_titles):
 pool={}; used_titles={v.get("commons_title") for v in sources.values()}
 for theme,qs in QUERIES.items():
  for qi,q in enumerate(qs):
+  time.sleep(0.4)
   for k,info in enumerate(commons_resolve(theme,q,used_titles) or []):
    name=f"v7-{theme}-{qi}-{k}"; sources[name]=info; pool[name]=theme
 print("v7 pool sources",len(pool),collections.Counter(pool.values()),flush=True)
