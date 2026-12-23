@@ -1,0 +1,13 @@
+# Ep37 Tyco v9 render report (Walter Murch editor team, 2026-12-23)
+Fix of v8 QC SEND_BACK 89 (branch ep37-v8, QC commit f0ddb79). Branch ep37-v9. GitHub API + Actions only; no local clone/execute of repo code, no upload/delete/publish.
+Run 51310430941 success, artifact cfb-ep37-v9-51310430941 (956,698,629B, expires 2026-12-30T12:09:27Z)
+Final EP37-V9-2026-12-23.mp4.enc sha256(mp4)=e7fc3288a82a00d8817df9c82c490763924bbd17494b0970ab28a79c86d6aab1 2239.97s (37:20), segments 401/401, infomercial 1298.73s (21:38, 81.506s)
+Runs: 51296459340 fail doc-highlight 107/110 (v5 plan) -> v6 highlights ported; 51297099583 fail DOC BODY JUNK 2/110 (December 3 1,2002, trailing-comma date) -> strip fixed; 51297803207 fail doc-final proof 108/110 (proof frame in intercut tail) + hook OCR 1/3 -> proof frame inside doc portion, hook overlay/OCR enlarged; 51310430941 green.
+1) Doc junk: bullet `o a...`, split date `December 3 1,2002`, `Article Article` stripped in excerpt body; DOC BODY JUNK 0/110 text proof (doc-body-junk-proof.json) + DOC FINAL FRAMES 110/110 header/junk/progress-out on final MP4.
+2) Mismatch/watermark out: label bans ambulance/spice/kitchen/air-force/Monet/Renoir/painting/IDRAS/watermark/wafer/arabic/mosque/St John added to pool filter + final ledger scan; bad queries removed (ambulance, Monet/Renoir, wafer, gavel). GENERIC SCAN hits=0/401. Covers v8 list 535/560/635/685/960/985/1035/1585/1835/1885/1935/1960/2110/2185/2235 classes.
+3) Retention/editing: doc share 50% cap72f -> 35% cap54f, tail intercut real video footage (2/3 doc shots) / themed still; cap 6 -> 4/source (152 sources, reassigned 180), hook first-16 unique sources (courtroom/NYSE pairs broken), pool 140. HOOK430 OCR 3/3.
+4) Script: loan-fact repeats + filing density deduped/trimmed, 14 cues 220->130w, total 4520->4430w.
+5) Voice: FRESH local Google TTS route (v5/v6 route) Algenib speed92, 10 parts pre6/post4, numbers spelled full, proper nouns clear, humanizer part pauses 0.65s + presence EQ; encrypted bundle release cfb-ep37-v9-enc-20261223. REVOICE_ROUTE local-google-tts-algenib-fresh-speed92-humanizer. Not re-paced.
+6) ASR final MP4 vs SRT excl infomercial, large-v3 no-prompt, NO WAIVER: ref4278 literal missing 117=2.735%, deletions 5=0.117%, substitutions 112, insertions 96, literal longest run 2. (v8 judge literal 4.672%/del 1.036%.)
+7) Gates: holes0 black0 freeze0, captions SRT828 mismatch0 overlaps0 populate size60 boxed, FINAL MP4 -14.32 LUFS TP -1.33, segments 401/401, thumbnail in artifact sha256 14d1df33...b157658, package v9 in artifact (upload-package-PRIVATE-HOLD-v9-2026-12-23.json, paid 21:38, credits 152, Scorecard verified, links 8/10 render-side, no carried scores).
+Fresh full-watch >90 judge next on this hash. No upload/delete/publish.
