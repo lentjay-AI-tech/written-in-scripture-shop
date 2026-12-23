@@ -53,7 +53,7 @@ def commons_resolve(theme,query,used_titles):
   title=pg.get("title",""); low=title.lower()
   if title in used_titles or any(b in low for b in bad): continue
   ii=(pg.get("imageinfo") or [{}])[0]; w,h=ii.get("width",0),ii.get("height",0)
-  if w<1280 or h<700 or w/max(h,1)<1.2: continue
+  if w<1024 or h<560 or w/max(h,1)<1.15: continue
   if not low.endswith((".jpg",".jpeg",".png")): continue
   em=ii.get("extmetadata",{}) or {}
   lic=(em.get("LicenseShortName",{}) or {}).get("value","")
@@ -64,7 +64,7 @@ def commons_resolve(theme,query,used_titles):
   found.append({"label":title[5:].rsplit(".",1)[0].replace("_"," ")[:110],
           "credit":f"{artist}, {lic}, via Wikimedia Commons",
           "url":ii.get("thumburl") or ii.get("url",""),"commons_title":title,"theme":theme})
-  if len(found)>=2: break
+  if len(found)>=3: break
  return found
 pool={}; used_titles={v.get("commons_title") for v in sources.values()}
 for theme,qs in QUERIES.items():
@@ -72,6 +72,14 @@ for theme,qs in QUERIES.items():
   time.sleep(0.4)
   for k,info in enumerate(commons_resolve(theme,q,used_titles) or []):
    name=f"v7-{theme}-{qi}-{k}"; sources[name]=info; pool[name]=theme
+for rnd in range(3):
+ if len(pool)>=56: break
+ for theme,qs in QUERIES.items():
+  for qi,q in enumerate(qs):
+   time.sleep(0.4)
+   for k,info in enumerate(commons_resolve(theme,q,used_titles) or []):
+    name=f"v7-{theme}-{qi}-r{rnd+1}{k}"; sources[name]=info; pool[name]=theme
+ print("pool round",rnd+1,len(pool),flush=True)
 print("v7 pool sources",len(pool),collections.Counter(pool.values()),flush=True)
 assert len(pool)>=48, len(pool)
 def theme_of(s):
