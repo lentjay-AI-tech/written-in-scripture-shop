@@ -1,1 +1,1 @@
-v9 render trigger 1 2026-12-23T09:20:06Z
+v9 render trigger 2 doc-highlight-fix
