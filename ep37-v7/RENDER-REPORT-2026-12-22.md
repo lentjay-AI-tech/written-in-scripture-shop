@@ -1,0 +1,12 @@
+# Ep37 Tyco v7 render report (Walter Murch, 2026-12-22)
+Fix of v6 QC SEND_BACK 88 (branch ep37-v6, QC commit 0bde96b). Branch ep37-v7.
+Run 51243706317 success, artifact cfb-ep37-v7-51243706317 (867,164,403B, expires 2026-12-30T05:11:33Z)
+Final EP37-V7-2026-12-22.mp4.enc sha256(mp4)=05070befe7ba8d10975fd34e405ab1ab50024c50adbb1b6916b51e1836b15356 2201.7s (36:42) 66051 frames, segments 401/401
+1) Doc: excerpt fully in-frame, zoompan max 1.045 (margins only, text/card/header/EXCERPT inside), junk stripped (<Page> {**} fi-om/hancial Email/Facebook/Tweet/LinkedIn), DOC PROOF source 110/110 width81% type54px OCR fails0, DOC FINAL FRAMES 110/110 (OCR+junk on final MP4 frames, doc-final-frame-proof.json). Doc share cut: excerpt capped 58%/2.8s per doc shot, real-footage intercut tail 110/110.
+2) Repeats cap max 6/source (ledger v7-source-ledger.json, 99 sources used, 141 reassigned, pool 71 Commons-resolved). Morgenthau/Boies unique face-safe top-biased crops (unique-crop-ledger.json). Banned/generic out: Vanuatu printing logo, Monte Moro Sardinia, ID:001 security cam, blurred plate source class, tractor assembly, operating room, bearded portraits (Monet/Renoir), handcuffs, ADT/TE logos, Rome. Manhattan aerials capped 6+6, excess diverse NYC pool.
+3) Hook: $430 MILLION lower-third added on fraudulent-sales shot; Morgenthau/HQ de-duplicated inside 60s (hook-unique sources).
+4) Scan-dot/progress gimmick removed. Washed grade fixed: brightness mean0 (0.02 sin drift anti-freeze), contrast1.06 saturation1.08 gamma1.0 (was +0.08/gamma1.25).
+5) Package v7 in artifact (upload-package-PRIVATE-HOLD-v7-2026-12-22.json): paid note 21:36/1296.26 correct, captions sidecar v7 SRT834 mismatch0 overlaps0 populate size60 boxed, credits reconciled 99 used sources (removed sources out, description credit line rebuilt), Scorecard verified_200=True render-side, links 8/10 HTTP200 final (2 bot-blocked recorded in link_checks_v7, checker click-verify in hold), NO carried scores (scores/title/thumbnail score removed).
+6) ASR large-v3: phonetic spoken text retained (Boyz/Co-vid-ee-en/Oh-bus/Koz-loff-ski/Morgen-thaw), captions correct spelling. No-prompt literal missing 139/4345=3.199%, deletions-only 0.207%, digit+SYN missing 2.255%. Waiver NOT claimed; literal gate stands for judge/owner.
+Gates: holes0 black0 freeze0 (asserted), captions mismatch0 overlaps0 populate, FINAL MP4 -14.40 LUFS TP -1.28, segments 401/401, infomercial 1296.26s (21:36).
+Fresh full-watch >90 judge next. No upload/delete/publish.
