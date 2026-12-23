@@ -521,8 +521,8 @@ def doc_image(s,hl_upto):
  words=s["_excerpt"];hl_at=s["_hl_at"];hl_len=s["_hl_len"]
  img=Image.new("RGB",(1920,1080),(13,17,28));d=ImageDraw.Draw(img)
  d.rectangle([0,0,1920,10],fill=(190,30,35))
- d.text((110,64),"CLOSED FOR BUSINESS  •  CASE FILE: TYCO",fill=(235,235,240),font=font("DejaVuSans-Bold.ttf",32))
- d.text((110,112),DOC_TITLES.get(s["source"],s["source"]),fill=(170,180,200),font=font("DejaVuSans.ttf",28))
+ d.text((110,64),"CLOSED FOR BUSINESS  •  CASE FILE: TYCO",fill=(235,235,240),font=font("DejaVuSans-Bold.ttf",38))
+ d.text((110,116),DOC_TITLES.get(s["source"],s["source"]),fill=(170,180,200),font=font("DejaVuSans.ttf",28))
  d.rounded_rectangle([110,168,1810,918],radius=18,fill=(247,243,232));d.rectangle([110,168,126,918],fill=(190,30,35))
  fs=52;fnt=font("DejaVuSerif.ttf",fs);lh=72;text_w=1480  # 1480/1920=77% >=70%, inset vs zoom/captions
  lines=[];cur=[];cur_i=[]
@@ -790,10 +790,14 @@ for si,s in enumerate(shots):
  r=run(["tesseract",str(fr),"stdout","--psm","6"]); txt=norm(r.stdout)
  toks=[x.strip(".,;:\"'()$%") for x in norm(s["highlight"]).split() if len(x.strip(".,;:\"'()$%"))>2]
  found=sum(1 for x in toks if x in txt)
- junk=[j for j in("<page>","{**","fi-om","hancial","facebook tweet","email to a friend","print article","comments","ad3d","ny3d") if j in txt]
- header_found=sum(1 for w in ("closed","business","case","file","tyco") if w in txt)
+ _hl_txt=norm(s["highlight"])
+ junk=[j for j in("<page>","{**","fi-om","hancial","facebook tweet","email to a friend","print article","comments","ad3d","ny3d") if j in txt and j not in _hl_txt]
+ _hdr_fr=WORK/f"docheader{si:03d}.png"
+ run(["ffmpeg","-y","-loglevel","error","-i",str(fr),"-vf","crop=1920:175:0:0,scale=3840:350,negate,format=gray","-frames:v","1","-update","1",str(_hdr_fr)])
+ _hr=run(["tesseract",str(_hdr_fr),"stdout","--psm","6"]); _htxt=norm(_hr.stdout)+" "+txt
+ header_found=sum(1 for w in ("closed","business","case","file","tyco") if w in _htxt)
  title_toks=[w for w in norm(DOC_TITLES.get(s["source"],"")).split() if len(w)>3]
- title_found=sum(1 for w in title_toks if w in txt)
+ title_found=sum(1 for w in title_toks if w in _htxt)
  try:
   _im=Image.open(fr).convert("RGB"); _px=_im.crop((0,975,1920,1015)); _data=list(_px.getdata())
   yellow_frac=round(sum(1 for r,g,b in _data if r>200 and g>165 and b<100)/max(len(_data),1),5)
