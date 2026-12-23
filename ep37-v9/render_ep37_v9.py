@@ -195,7 +195,7 @@ for s in shots:
  if wi is None: fails.append((s["shot"],src,hl)); continue
  o0,o1=owner[wi],owner[wi+len(hw)-1]
  a=max(0,o0-16);b=min(len(orig),o1+17)
- FIX={"fi-om":"from","hancial":"financial","KEL":"KEL"}
+ FIX={"fiom":"from","fi-om":"from","hancial":"financial","KEL":"KEL"}
  JUNK={"Email","Facebook","Tweet","LinkedIn","Print","Share","Comments","Comment","Subscribe","Advertisement","AD3d","NY3d","NY2d","AD2d","o","O","\u2022","\u00b7","\u25aa","\u2013"}
  def clean(w,in_hl):
   if re.search(r"[<>{}*]|^\[|\]$",w): return None
@@ -222,8 +222,9 @@ for s in shots:
       changed=True; break
     if changed: break
   for i in range(len(ex)-1):  # "December 3 1,2002" -> "December 31 2002" (no comma: OCR-proof)
-   if re.fullmatch(r"\d",ex[i]) and re.fullmatch(r"\d,\d{4}",ex[i+1]):
-    ex[i]=ex[i]+ex[i+1][0]; ex[i+1]=ex[i+1][2:]
+   _m=re.fullmatch(r"(\d),(\d{4})([.,;:])?",ex[i+1])
+   if re.fullmatch(r"\d",ex[i]) and _m:
+    ex[i]=ex[i]+_m.group(1); ex[i+1]=_m.group(2)+(_m.group(3) or "")
   # collapse consecutive duplicate words (Article Article class), keep hl indices sane
   ded=[];new_hl_at=hl_at;new_hl_len=hl_len
   for i,w in enumerate(ex):
