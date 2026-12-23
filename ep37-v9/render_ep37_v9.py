@@ -584,10 +584,10 @@ def overlay_png(si,texts):
  img=Image.new("RGBA",(1920,1080),(0,0,0,0));d=ImageDraw.Draw(img)
  y=690
  for big,small in texts:
-  d.rounded_rectangle([60,y,60+max(d.textlength(big,font=font("DejaVuSans-Bold.ttf",68)),d.textlength(small,font=font("DejaVuSans.ttf",38)))+56,y+170],radius=14,fill=(8,10,16,220))
-  d.rectangle([60,y,76,y+170],fill=(190,30,35,255))
-  d.text((100,y+18),big,fill=(255,255,255,255),font=font("DejaVuSans-Bold.ttf",68))
-  d.text((100,y+102),small,fill=(255,205,60,255),font=font("DejaVuSans.ttf",38));y+=190
+  d.rounded_rectangle([60,y,60+max(d.textlength(big,font=font("DejaVuSans-Bold.ttf",84)),d.textlength(small,font=font("DejaVuSans.ttf",44)))+56,y+190],radius=14,fill=(8,10,16,220))
+  d.rectangle([60,y,76,y+190],fill=(190,30,35,255))
+  d.text((100,y+18),big,fill=(255,255,255,255),font=font("DejaVuSans-Bold.ttf",84))
+  d.text((100,y+118),small,fill=(255,205,60,255),font=font("DejaVuSans.ttf",44));y+=190
  img.save(WORK/f"overlay{si:03d}.png")
 img_dir=WORK/"docimg";img_dir.mkdir(exist_ok=True);ocr=[]
 for si,s in enumerate(shots):
@@ -820,7 +820,7 @@ for t in spots: run(["ffmpeg","-y","-loglevel","error","-ss",f"{t:.2f}","-i",str
 doc_final=[]
 for si,s in enumerate(shots):
  if s["kind"]!="document": continue
- t=s["_t0"]+min(s["_dur"]*0.4,max(0.6,s["_dur"]*0.5-0.2)); fr=WORK/f"docfinal{si:03d}.jpg"
+ _doc_dur=max(36,min(int((s["_f1"]-s["_f0"])*0.35),54))/FPS; t=s["_t0"]+_doc_dur*0.65; fr=WORK/f"docfinal{si:03d}.jpg"
  run(["ffmpeg","-y","-loglevel","error","-ss",f"{t:.2f}","-i",str(final),"-frames:v","1","-update","1","-q:v","3",str(fr)])
  r=run(["tesseract",str(fr),"stdout","--psm","6"]); txt=norm(r.stdout)
  toks=[x.strip(".,;:\"'()$%") for x in norm(s["highlight"]).split() if len(x.strip(".,;:\"'()$%"))>2]
@@ -853,7 +853,8 @@ _hs=shots[HOOK_IDX]; hook_proof=[]
 for _dt in (0.6,_hs["_dur"]*0.5,max(0.8,_hs["_dur"]-0.6)):
  _t=_hs["_t0"]+_dt; _fr=OUT/f"hook430-{_t:.0f}s.jpg"
  run(["ffmpeg","-y","-loglevel","error","-ss",f"{_t:.2f}","-i",str(final),"-frames:v","1","-update","1","-q:v","3",str(_fr)])
- _r=run(["tesseract",str(_fr),"stdout","--psm","6"]); _txt=norm(_r.stdout)
+ _crop=WORK/f"hookcrop{_t:.0f}.png"; run(["ffmpeg","-y","-loglevel","error","-i",str(_fr),"-vf","crop=1920:420:0:600,scale=3840:840,format=gray","-frames:v","1","-update","1",str(_crop)])
+ _r=run(["tesseract",str(_fr),"stdout","--psm","6"]); _r2=run(["tesseract",str(_crop),"stdout","--psm","6"]); _txt=norm(_r.stdout)+" "+norm(_r2.stdout)
  hook_proof.append({"t":round(_t,2),"ocr_has_430":"430" in _txt,"ocr_has_million":"million" in _txt,"ocr":_txt[:300]})
 json.dump(hook_proof,open(OUT/"hook430-proof.json","w"),indent=1)
 hook_pass=sum(1 for h in hook_proof if h["ocr_has_430"] and h["ocr_has_million"])
