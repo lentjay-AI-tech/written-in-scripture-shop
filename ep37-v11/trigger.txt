@@ -1,1 +1,1 @@
-trigger10 doc-single-frame
+trigger11 doc-tpad-exact
