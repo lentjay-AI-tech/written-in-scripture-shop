@@ -1,1 +1,1 @@
-trigger7 hook-trim banned-labels doc18 vadFalse
+trigger8 token-span-hook-trim early-asr-gate
