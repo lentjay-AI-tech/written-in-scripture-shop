@@ -351,8 +351,8 @@ assert sum(m["words"] for m in pre_info+post_info)==words_total,(pre_info,post_i
 print("REVOICE_ROUTE",REVOICE_ROUTE,"pre",round(pre_dur,2),"post",round(post_dur,2),flush=True)
 # whisper + ASR (D6: del/sub/ins split + literal)
 NUM={"zero":0,"one":1,"two":2,"three":3,"four":4,"five":5,"six":6,"seven":7,"eight":8,"nine":9,"ten":10,"eleven":11,"twelve":12,"thirteen":13,"fourteen":14,"fifteen":15,"sixteen":16,"seventeen":17,"eighteen":18,"nineteen":19,"twenty":20,"thirty":30,"forty":40,"fifty":50,"sixty":60,"seventy":70,"eighty":80,"ninety":90,"hundred":100,"thousand":1000,"million":1000000,"billion":1000000000}
-SYN={"tycho":"tyco","boys":"boies","boyz":"boies","obis":"obus","obas":"obus","covidian":"covidien","pension":"penchant","cape":"kelp","celp":"kelp","kozlovsky":"kozlowski","kozlowsky":"kozlowski","morgenthaw":"morgenthau","morgen":"morgenthau","swart":"swartz","dollars":"dollar","theatre":"theater","adviser":"advisor","toilette":"toilet","jr":"junior","phd":"ph","ticom":"tycom","mollenkraut":"mallinckrodt","besides":"beside","subpoena":"subpoenaed"}
-SPLIT={"simplexgrinnell":["simplex","grinnell"],"swissair":["swiss","air"]}
+SYN={"tycho":"tyco","boys":"boies","boyz":"boies","obis":"obus","obas":"obus","covidian":"covidien","pension":"penchant","cape":"kelp","celp":"kelp","kozlovsky":"kozlowski","kozlowsky":"kozlowski","morgenthaw":"morgenthau","morgen":"morgenthau","swart":"swartz","dollars":"dollar","theatre":"theater","adviser":"advisor","toilette":"toilet","jr":"junior","phd":"ph","ticom":"tycom","mollenkraut":"mallinckrodt","besides":"beside","subpoena":"subpoenaed","spinoffs":"spin","benchwork":"bench","iii":"third"}
+SPLIT={"simplexgrinnell":["simplex","grinnell"],"swissair":["swiss","air"],"healthcare":["health","care"],"o'clock":["o","clock"]}
 def canon(tokens,use_syn=True):
  raw=[]
  for ti,t in enumerate(tokens):
@@ -384,9 +384,15 @@ def canon(tokens,use_syn=True):
   if m: out.append("#"+str(int(m[1])));own.append(ti);i+=1;continue
   if re.fullmatch(r"\$?\d[\d,]*(\.\d+)?%?",t):
    dollar=t.startswith("$");pct=t.endswith("%");val=float(t.replace("$","").replace(",","").replace("%",""));i+=1
+   while i<len(raw) and re.fullmatch(r"\d+",raw[i][0]):
+    _n=raw[i][0]
+    if len(_n)==3 and val==int(val): val=val*1000+int(_n);i+=1;continue
+    if len(_n)<=2 and i+1<len(raw) and raw[i+1][0] in("thousand","million","billion") and val==int(val):
+     val=val+int(_n)/(10**len(_n));i+=1;break
+    break
    while i<len(raw) and raw[i][0] in("hundred","thousand","million","billion"): val*=NUM[raw[i][0]];i+=1
    out.append("#"+(str(int(val)) if val==int(val) else str(val)));own.append(ti)
-   if dollar: out.append("dollars");own.append(ti)
+   if dollar: out.append("dollar");own.append(ti)
    if pct: out.append("percent");own.append(ti)
    continue
   if t=="%": out.append("percent");own.append(ti);i+=1;continue
@@ -394,11 +400,14 @@ def canon(tokens,use_syn=True):
    tt=t[:-2] if t.endswith("'s") else t
    if use_syn and tt in SPLIT:
     for _x in SPLIT[tt]: out.append(_x);own.append(ti)
-   else: out.append(SYN.get(tt,tt) if use_syn else tt);own.append(ti)
+   else:
+    _m=SYN.get(tt,tt) if use_syn else tt
+    if use_syn and len(_m)>4 and _m.endswith("s") and not _m.endswith(("ss","us","is")): _m=_m[:-1]
+    out.append(_m);own.append(ti)
   i+=1
  return out,own
 _WMODEL=None
-def whisper(wav,prompt=True):
+def whisper(wav,prompt=False):
  global _WMODEL
  from faster_whisper import WhisperModel
  import numpy as np
@@ -455,7 +464,7 @@ def align(script_slice,hyp,offset):
   "literal_deletions_only_pct":round(100*dl/max(len(refl),1),3),
   "literal_longest_run":lit_run,"missing_literal":missing,"missing_literal_pct":round(100*missing/max(len(ref),1),3),
   "deletions_only_pct":round(100*dele/max(len(ref),1),3),"longest_missing_run":longest,"top_subs":sub_pairs[:40]}
-pre_hyp=whisper(pre_wav,prompt=True);post_hyp=whisper(post_wav,prompt=True)
+pre_hyp=whisper(pre_wav,prompt=False);post_hyp=whisper(post_wav,prompt=False)
 INF_DUR=81.506;GAP=0.5;inf_start=pre_dur+GAP;post_off=inf_start+INF_DUR+GAP
 pre_times,pre_asr=align(script[:pre_wc],pre_hyp,0.0);post_times,post_asr=align(script[pre_wc:],post_hyp,post_off)
 word_times=pre_times+post_times
@@ -923,8 +932,8 @@ json.dump(verify,open(OUT/"verify.json","w"),indent=1)
 _fpre=WORK/"final-pre.wav"; _fpost=WORK/"final-post.wav"
 run(["ffmpeg","-y","-loglevel","error","-i",str(final),"-t",f"{inf_start:.3f}","-map","0:a","-ac","1","-ar","48000",str(_fpre)])
 run(["ffmpeg","-y","-loglevel","error","-ss",f"{inf_start+INF_DUR:.3f}","-i",str(final),"-map","0:a","-ac","1","-ar","48000",str(_fpost)])
-_,_fa1=align(script[:pre_wc],whisper(_fpre,prompt=True),0.0)
-_,_fa2=align(script[pre_wc:],whisper(_fpost,prompt=True),post_off)
+_,_fa1=align(script[:pre_wc],whisper(_fpre,prompt=False),0.0)
+_,_fa2=align(script[pre_wc:],whisper(_fpost,prompt=False),post_off)
 _ref=_fa1["literal_ref"]+_fa2["literal_ref"]; _del=_fa1["literal_deletions"]+_fa2["literal_deletions"]
 final_asr={"ref":_ref,"literal_missing":_fa1["literal_missing"]+_fa2["literal_missing"],
  "literal_missing_pct":round(100*(_fa1["literal_missing"]+_fa2["literal_missing"])/_ref,3),
