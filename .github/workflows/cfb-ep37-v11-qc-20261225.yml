@@ -1,0 +1,45 @@
+name: cfb-ep37-v11-qc-20261225
+on:
+  workflow_dispatch:
+  push:
+    branches: [ep37-v11]
+    paths: ['ep37-v11/qc-trigger.txt']
+concurrency: {group: cfb-ep37-v11-qc-20261225, cancel-in-progress: false}
+permissions: {contents: read, actions: read}
+jobs:
+  qc:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core tesseract-ocr
+          pip install -q faster-whisper pillow numpy
+          ffmpeg -version | head -1; nproc; free -m | head -2; df -h . | tail -1
+      - name: Download v11 artifact, decrypt, hash-bind
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EP37_REBUILD_KEY: ${{ secrets.EP37_REBUILD_KEY }}
+        run: |
+          set -euo pipefail
+          gh run download 51790061666 -R "${{ github.repository }}" -n cfb-ep37-v11-51790061666 -D art
+          find art -type f -exec ls -lh {} \;
+          mkdir -p work
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:EP37_REBUILD_KEY -in art/EP37-V11-2026-12-25.mp4.enc -out work/EP37-V11-2026-12-25.mp4
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:EP37_REBUILD_KEY -in art/EP37-V11-2026-12-25.srt.enc -out work/EP37-V11-2026-12-25.srt
+          sha256sum work/EP37-V11-2026-12-25.mp4
+          test "$(sha256sum work/EP37-V11-2026-12-25.mp4 | cut -d' ' -f1)" = "b228bb7c8d9d5f9c6493a4d58bd47bd5249856541219d14134e5be79e0c9c6fc"
+      - name: Full-watch machine QC
+        run: |
+          set -o pipefail
+          mkdir -p qc-out && python3 -u ep37-v11/qc_ep37_v11.py 2>&1 | tee qc-out/qc.log
+          ls -lh qc-out/
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cfb-ep37-v11-qc-${{ github.run_id }}
+          retention-days: 7
+          if-no-files-found: warn
+          path: qc-out/
