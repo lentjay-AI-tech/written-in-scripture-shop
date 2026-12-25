@@ -1,0 +1,36 @@
+name: cfb-ep37-v10-export-20261225
+on:
+  workflow_dispatch:
+  push:
+    branches: [ep37-v10]
+    paths: ['ep37-v10/export-trigger.txt']
+concurrency: {group: cfb-ep37-v10-export-20261225, cancel-in-progress: false}
+permissions: {contents: read, actions: read}
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download v10 artifact, decrypt, re-encrypt to coordinator key
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EP37_REBUILD_KEY: ${{ secrets.EP37_REBUILD_KEY }}
+        run: |
+          set -euo pipefail
+          gh run download 51749581303 -R "${{ github.repository }}" -n cfb-ep37-v10-51749581303 -D art
+          mkdir -p bundle out
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:EP37_REBUILD_KEY -in art/EP37-V10-2026-12-25.mp4.enc -out bundle/EP37-V10-2026-12-25.mp4
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:EP37_REBUILD_KEY -in art/EP37-V10-2026-12-25.srt.enc -out bundle/EP37-V10-2026-12-25.srt
+          test "$(sha256sum bundle/EP37-V10-2026-12-25.mp4 | cut -d' ' -f1)" = "7c3a25790821de20f06d5d2c95d42cca4e9d276ba10271c3570e282a95228997"
+          cp art/upload-package-PRIVATE-HOLD-v10-2026-12-25.json art/thumbnail-v2-cfbmix.jpg art/verify.json bundle/
+          openssl rand -base64 48 > /tmp/export-pass.txt
+          tar -cf - -C bundle . | openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -pass file:/tmp/export-pass.txt -out out/ep37-v10-bundle.tar.enc
+          openssl pkeyutl -encrypt -pubin -inkey ep37-v10/export_pub.pem -pkeyopt rsa_padding_mode:oaep -in /tmp/export-pass.txt -out out/export-pass.enc
+          rm /tmp/export-pass.txt
+          ls -lh out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cfb-ep37-v10-export-${{ github.run_id }}
+          retention-days: 3
+          path: out/
