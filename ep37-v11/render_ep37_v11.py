@@ -707,16 +707,16 @@ def render_seg(si):
   for i in range(doc_frames-sum(per)): per[i%steps]+=1
   inp=[];fc=[];labels=[]
   for k in range(steps):
-   inp+=["-loop","1","-framerate",str(FPS),"-i",str(img_dir/f"shot{si:03d}-{k+1:02d}.jpg")]
-   fc.append(f"[{k}:v]scale=1920:1080,{kb(per[k],1.02)},trim=end_frame={per[k]},setpts=PTS-STARTPTS,setsar=1,eq=brightness='0.02*sin(2*PI*t/2.3)':eval=frame,format=yuv420p[v{k}]");labels.append(f"[v{k}]")
+   inp+=["-i",str(img_dir/f"shot{si:03d}-{k+1:02d}.jpg")]
+   fc.append(f"[{k}:v]scale=1920:1080,{kb(per[k],1.02)},setsar=1,eq=brightness='0.02*sin(2*PI*t/2.3)':eval=frame,format=yuv420p[v{k}]");labels.append(f"[v{k}]")
   ic=asset_files[s["_intercut"]]
   if s.get("_intercut_video"):
    _sd=dur(ic); _st=2.0+((si*17.3)%max(_sd-tail/FPS-3,1)) if _sd>tail/FPS+4 else 0
    inp+=["-stream_loop","-1","-ss",f"{_st:.2f}","-t",f"{tail/FPS+1:.3f}","-i",str(ic)]
    fc.append(f"[{steps}:v]scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080,fps={FPS},trim=end_frame={tail},setpts=PTS-STARTPTS,setsar=1,eq=brightness='0.02*sin(2*PI*t/2.3)':contrast=1.06:saturation=1.08:gamma=1.0:eval=frame,format=yuv420p[v{steps}]")
   else:
-   inp+=["-loop","1","-framerate",str(FPS),"-i",str(ic)]
-   fc.append(f"[{steps}:v]crop=iw*0.88:ih*0.88:iw*0.06:ih*0.06,scale=2560:1440:force_original_aspect_ratio=increase,crop=2560:1440,{kb(tail,1.24)},trim=end_frame={tail},setpts=PTS-STARTPTS,setsar=1,eq=brightness='0.02*sin(2*PI*t/2.3)':contrast=1.06:saturation=1.08:gamma=1.0:eval=frame,format=yuv420p[v{steps}]")
+   inp+=["-i",str(ic)]
+   fc.append(f"[{steps}:v]crop=iw*0.88:ih*0.88:iw*0.06:ih*0.06,scale=2560:1440:force_original_aspect_ratio=increase,crop=2560:1440,{kb(tail,1.24)},setsar=1,eq=brightness='0.02*sin(2*PI*t/2.3)':contrast=1.06:saturation=1.08:gamma=1.0:eval=frame,format=yuv420p[v{steps}]")
   labels.append(f"[v{steps}]")
   fc.append("".join(labels)+f"concat=n={steps+1}:v=1:a=0[vc]")
   # v8: yellow progress line REMOVED (v7 defect); credit only on intercut tail, never over doc header
@@ -765,7 +765,7 @@ def render_seg(si):
   start=2.0+((occ-1)*13.7)%max(sd-dur_s-3,1) if sd>dur_s+4 else 0
   half=frames//2
   inp=["-stream_loop","-1","-ss",f"{start:.2f}","-t",f"{dur_s+1:.3f}","-i",str(src)]+overlay_in
-  fc=(f"[0:v]scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080,fps={FPS},setsar=1,eq=brightness='0.02*sin(2*PI*t/2.3)':contrast=1.06:saturation=1.08:gamma=1.0:eval=frame,format=yuv420p,split[va][vb];"
+  fc=(f"[0:v]scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080,fps={FPS},trim=end_frame={tail},setpts=PTS-STARTPTS,setsar=1,eq=brightness='0.02*sin(2*PI*t/2.3)':contrast=1.06:saturation=1.08:gamma=1.0:eval=frame,format=yuv420p,split[va][vb];"
       f"[vb]scale=2400:1350,crop=1920:1080:960-960+{int(cx*300)}:{int(cy*200)}[vb2];"
       f"[va]trim=end_frame={half},setpts=PTS-STARTPTS[v1];[vb2]trim=start_frame={half},setpts=PTS-STARTPTS[v2];"
       f"[v1][v2]concat=n=2:v=1:a=0[vc]")
@@ -781,7 +781,7 @@ def render_seg(si):
  for att in(1,2):
   r=run(args)
   if r.returncode==0 and seg_ok(out,frames): return si,f"built{att}"
-  print("seg fail",si,kind,att,r.stderr[-400:],flush=True)
+  print("seg fail",si,kind,att,"want",frames,"probe",probe(out),r.stderr[-400:],flush=True)
  return si,"FAIL"
 fails=[];done=0
 with ThreadPoolExecutor(max_workers=4) as ex:
