@@ -17,6 +17,13 @@ def norm(s):
  return re.sub(r"\s+"," ",re.sub(r"[^a-z0-9$%.,' -]"," ",s)).strip()
 plan=json.loads((BUNDLE/"shotplan-v9.json").read_text()); shots=plan["shots"]; sources=plan["sources"]
 assert len(shots)==401
+REMOVED_WORDS=0
+for _s in shots:
+ _c=_s.get("cue","")
+ _n=re.sub(r"\s*So how did a company this size lose[^.]*its own executives\.\s*"," ",_c,flags=re.I)
+ if _n!=_c:
+  REMOVED_WORDS+=len(_c.split())-len(_n.split()); _s["cue"]=_n.strip()
+  print("HOOK TRIM removed sentence shot",_s.get("shot"),"words",REMOVED_WORDS,flush=True)
 
 # ===== v8 plan transform: cap6/source, banned generic out (label scan), hook dedupe, doc intercut =====
 import urllib.parse,urllib.request,collections,time
@@ -48,7 +55,7 @@ def commons_resolve(theme,query,used_titles):
    print("commons retry",query,att,str(e)[:100],flush=True); time.sleep(3*(att+1))
  if data is None: return []
  pages=sorted((data.get("query",{}).get("pages",{}) or {}).values(),key=lambda x:x.get("index",99)); found=[]
- bad=("ambulance","spice","kitchen","air force","monet","renoir","painting","idras","watermark","wafer","arabic","mosque","logo","map of","diagram","coat of arms","flag of","seal of","screenshot","stamp","coin","banknote","signature","portrait of","bearded","nhs","ceiling","chandelier","tomb","mausoleum","wago","sao paulo","são paulo","vintage man","factory worker","hospital","museum","truck","burgot","autodialer","taichung","siemens","alarmanlage","neubeuern","marienkirche","usaid","usda","sanborn","station sign","subway","pcb","circuit board","doorstep burglar","hinge","break-glass","break glass","taichung metro","forklifts laden","cornerstone","plaque","1897","tree roots","frankenbach","prada","container crane","shipping containers","mri","ct scanner","diagram of","stone carving","engraved stone")
+ bad=("ambulance","spice","kitchen","air force","monet","renoir","painting","idras","watermark","wafer","arabic","mosque","logo","map of","diagram","coat of arms","flag of","seal of","screenshot","stamp","coin","banknote","signature","portrait of","bearded","nhs","ceiling","chandelier","tomb","mausoleum","wago","sao paulo","são paulo","vintage man","factory worker","hospital","museum","truck","burgot","autodialer","taichung","siemens","alarmanlage","neubeuern","marienkirche","usaid","usda","sanborn","station sign","subway","pcb","circuit board","doorstep burglar","hinge","break-glass","break glass","taichung metro","forklifts laden","cornerstone","plaque","1897","tree roots","frankenbach","prada","container crane","shipping containers","mri","ct scanner","diagram of","stone carving","engraved stone","feuerwehr","rio de janeiro","shelby","memphis","curtiss","aeroplane","airplane plant","volusia","luang","laos","hewing","minneapolis","amsterdam","pedicab","rickshaw","hybrid roses","penthouse terrace","technology exhibition","knox fire")
  bad_re=re.compile(r"\b(fan|fans|ceiling|chandelier|tomb|mausoleum|wago|nhs|hospital|museum|truck|portrait|ambulance|spice|kitchen|wafer|arabic|mosque|painting|watermark)\b|air force|idras|monet|renoir")
  qwords={w for w in re.findall(r"[a-z]{4,}",query.lower()) if w not in ("close","street","building","interior","exterior","view","city","new","york")}
  for pg in pages:
@@ -105,7 +112,7 @@ def theme_of(s):
  for th,pat in rules:
   if re.search(pat,cue): return th
  return "corporate"
-BANNED_LABEL=re.compile(r"\b(nhs|ceiling|chandelier|tomb|mausoleum|wago|hospital|museum|truck|fan|fans|ambulance|spice|kitchen|wafer|arabic|mosque|painting|watermark|burgot|autodialer|taichung|siemens|alarmanlage|neubeuern|marienkirche|usaid|usda|sanborn|subway|pcb|hinge)\b|sao paulo|são paulo|vintage man|factory worker|electronic monitoring|air force|idras|monet|renoir|st john|station sign|circuit board|doorstep burglar|break-glass|break glass|forklifts laden|cornerstone|plaque|tree roots|frankenbach|prada|container crane|shipping containers|engraved stone",re.I)
+BANNED_LABEL=re.compile(r"\b(nhs|ceiling|chandelier|tomb|mausoleum|wago|hospital|museum|truck|fan|fans|ambulance|spice|kitchen|wafer|arabic|mosque|painting|watermark|burgot|autodialer|taichung|siemens|alarmanlage|neubeuern|marienkirche|usaid|usda|sanborn|subway|pcb|hinge)\b|sao paulo|são paulo|vintage man|factory worker|electronic monitoring|air force|idras|monet|renoir|st john|station sign|circuit board|doorstep burglar|break-glass|break glass|forklifts laden|cornerstone|plaque|tree roots|frankenbach|prada|container crane|shipping containers|engraved stone|feuerwehr|rio de janeiro|shelby|memphis|curtiss|aeroplane|volusia|luang|hewing|minneapolis|amsterdam|pedicab|rickshaw|hybrid roses",re.I)
 def label_banned(name):
  if name in ("boies","morgenthau"): return False
  info=sources.get(name,{})
@@ -349,7 +356,12 @@ script=[(tok,si) for si,s in enumerate(shots) if s["kind"] not in("infomercial",
 pre_wc=sum(len(s["cue"].split()) for s in shots[:INF] if s["kind"] not in("infomercial","card"))
 words_total=len(script)
 pre_wav,pre_dur,pre_info=assemble("pre"); post_wav,post_dur,post_info=assemble("post")
-assert sum(m["words"] for m in pre_info+post_info)==words_total,(pre_info,post_info,words_total)
+assert sum(m["words"] for m in pre_info+post_info)==words_total+REMOVED_WORDS,(pre_info,post_info,words_total,REMOVED_WORDS)
+if REMOVED_WORDS:
+ _cut=WORK/"narration-pre-cut.wav"
+ _r=run(["ffmpeg","-y","-loglevel","error","-i",str(pre_wav),"-filter_complex","[0:a]atrim=0:51.80,asetpts=N/SR/TB[a1];[0:a]atrim=57.95,asetpts=N/SR/TB[a2];[a1][a2]acrossfade=d=0.08[a]","-map","[a]","-ac","1","-ar","48000",str(_cut)])
+ assert _r.returncode==0,_r.stderr[:400]
+ pre_wav=_cut; pre_dur=dur(pre_wav); print("HOOK AUDIO CUT 51.80-57.95 new pre_dur",round(pre_dur,2),flush=True)
 print("REVOICE_ROUTE",REVOICE_ROUTE,"pre",round(pre_dur,2),"post",round(post_dur,2),flush=True)
 # whisper + ASR (D6: del/sub/ins split + literal)
 NUM={"zero":0,"one":1,"two":2,"three":3,"four":4,"five":5,"six":6,"seven":7,"eight":8,"nine":9,"ten":10,"eleven":11,"twelve":12,"thirteen":13,"fourteen":14,"fifteen":15,"sixteen":16,"seventeen":17,"eighteen":18,"nineteen":19,"twenty":20,"thirty":30,"forty":40,"fifty":50,"sixty":60,"seventy":70,"eighty":80,"ninety":90,"hundred":100,"thousand":1000,"million":1000000,"billion":1000000000}
@@ -420,7 +432,7 @@ def whisper(wav,prompt=False):
  model=_WMODEL
  raw=subprocess.check_output(["ffmpeg","-v","error","-i",str(wav),"-ac","1","-ar","16000","-f","f32le","-"])
  audio=np.frombuffer(raw,dtype=np.float32)
- segs,_=model.transcribe(audio,word_timestamps=True,language="en",beam_size=5,condition_on_previous_text=False,vad_filter=False,
+ segs,_=model.transcribe(audio,word_timestamps=True,language="en",beam_size=5,condition_on_previous_text=False,vad_filter=True,
   initial_prompt=("Tyco Kozlowski Swartz Belnick Gaziano Grinnell Covidien Morgenthau Sardinia Waltham Rosenberg Simplex ADT kelp Bevatron Boies Obus" if prompt else None))
  return [{"w":w.word.strip(),"s":w.start,"e":w.end} for s in segs for w in (s.words or [])]
 def align(script_slice,hyp,offset):
@@ -679,7 +691,7 @@ def render_seg(si):
  if s.get("_overlay"):
   overlay_in=["-loop","1","-framerate",str(FPS),"-i",str(WORK/f"overlay{si:03d}.png")];ov="overlay=0:0,"
  if kind=="document":
-  steps=s["_steps"];doc_frames=max(30,min(int(frames*0.25),42));tail=frames-doc_frames
+  steps=s["_steps"];doc_frames=max(24,min(int(frames*0.18),36));tail=frames-doc_frames
   per=[doc_frames//steps]*steps
   for i in range(doc_frames-sum(per)): per[i%steps]+=1
   inp=[];fc=[];labels=[]
