@@ -1,1 +1,1 @@
-trigger8 token-span-hook-trim early-asr-gate
+trigger9 doc-trim-fix banned-labels force-reassign
