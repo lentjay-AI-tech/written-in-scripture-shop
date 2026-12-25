@@ -720,7 +720,7 @@ def render_seg(si):
   labels.append(f"[v{steps}]")
   fc.append("".join(labels)+f"concat=n={steps+1}:v=1:a=0[vc]")
   # v8: yellow progress line REMOVED (v7 defect); credit only on intercut tail, never over doc header
-  fc.append(f"[vc]tpad=stop_mode=clone:stop_duration=2,trim=end_frame={frames},setpts=PTS-STARTPTS[vc2]")
+  fc.append(f"[vc]setpts=N/(30*TB),tpad=stop_mode=clone:stop_duration=2,trim=end_frame={frames},setpts=PTS-STARTPTS[vc2]")
   fc.append(f"[vc2]drawtext=fontfile={FD}DejaVuSans.ttf:textfile={credit_dir}/shot{si:03d}.txt:fontsize=22:fontcolor=white@0.9:box=1:boxcolor=black@0.5:boxborderw=8:x=24:y=24:enable='gte(t\\,{doc_frames/FPS:.3f})'{sub}[v]")
   args=["ffmpeg","-y","-loglevel","error","-threads","1"]+inp+["-filter_complex",";".join(fc),"-map","[v]","-an"]
  elif kind in("own-card","card"):
