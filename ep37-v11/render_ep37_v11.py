@@ -720,7 +720,8 @@ def render_seg(si):
   labels.append(f"[v{steps}]")
   fc.append("".join(labels)+f"concat=n={steps+1}:v=1:a=0[vc]")
   # v8: yellow progress line REMOVED (v7 defect); credit only on intercut tail, never over doc header
-  fc.append(f"[vc]drawtext=fontfile={FD}DejaVuSans.ttf:textfile={credit_dir}/shot{si:03d}.txt:fontsize=22:fontcolor=white@0.9:box=1:boxcolor=black@0.5:boxborderw=8:x=24:y=24:enable='gte(t\\,{doc_frames/FPS:.3f})'{sub}[v]")
+  fc.append(f"[vc]tpad=stop_mode=clone:stop_duration=2,trim=end_frame={frames},setpts=PTS-STARTPTS[vc2]")
+  fc.append(f"[vc2]drawtext=fontfile={FD}DejaVuSans.ttf:textfile={credit_dir}/shot{si:03d}.txt:fontsize=22:fontcolor=white@0.9:box=1:boxcolor=black@0.5:boxborderw=8:x=24:y=24:enable='gte(t\\,{doc_frames/FPS:.3f})'{sub}[v]")
   args=["ffmpeg","-y","-loglevel","error","-threads","1"]+inp+["-filter_complex",";".join(fc),"-map","[v]","-an"]
  elif kind in("own-card","card"):
   bed=s.get("bed_source","tyco-hq");src=asset_files[bed]
@@ -765,7 +766,7 @@ def render_seg(si):
   start=2.0+((occ-1)*13.7)%max(sd-dur_s-3,1) if sd>dur_s+4 else 0
   half=frames//2
   inp=["-stream_loop","-1","-ss",f"{start:.2f}","-t",f"{dur_s+1:.3f}","-i",str(src)]+overlay_in
-  fc=(f"[0:v]scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080,fps={FPS},trim=end_frame={tail},setpts=PTS-STARTPTS,setsar=1,eq=brightness='0.02*sin(2*PI*t/2.3)':contrast=1.06:saturation=1.08:gamma=1.0:eval=frame,format=yuv420p,split[va][vb];"
+  fc=(f"[0:v]scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080,fps={FPS},setsar=1,eq=brightness='0.02*sin(2*PI*t/2.3)':contrast=1.06:saturation=1.08:gamma=1.0:eval=frame,format=yuv420p,split[va][vb];"
       f"[vb]scale=2400:1350,crop=1920:1080:960-960+{int(cx*300)}:{int(cy*200)}[vb2];"
       f"[va]trim=end_frame={half},setpts=PTS-STARTPTS[v1];[vb2]trim=start_frame={half},setpts=PTS-STARTPTS[v2];"
       f"[v1][v2]concat=n=2:v=1:a=0[vc]")
