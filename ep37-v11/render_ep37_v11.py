@@ -76,8 +76,10 @@ for theme,qs in QUERIES.items():
   for k,info in enumerate(commons_resolve(theme,q,used_titles) or []):
    name=f"v8-{theme}-{qi}-{k}"; sources[name]=info; pool[name]=theme
 for rnd in range(5):
- if len(pool)>=120: break
+ _cnt=collections.Counter(pool.values())
+ if len(pool)>=150 and min(_cnt.get(t,0) for t in QUERIES)>=8: break
  for theme,qs in QUERIES.items():
+  if _cnt.get(theme,0)>=12: continue
   for qi,q in enumerate(qs):
    time.sleep(0.4)
    for k,info in enumerate(commons_resolve(theme,q,used_titles) or []):
@@ -446,8 +448,10 @@ def align(script_slice,hyp,offset):
   elif prev: times[i]=prev[1]+0.35*(i-prev[0])
   elif nxt: times[i]=max(0.0,nxt[1]-0.35*(nxt[0]-i))
  for i in range(1,len(times)): times[i]=max(times[i],times[i-1]+0.01)
- missing=len(ref)-len(matched);longest=cur=0
- for i in range(len(ref)): cur=cur+1 if i not in matched else 0;longest=max(longest,cur)
+ missing=len(ref)-len(matched);longest=cur=0;_run_span=[]
+ for i in range(len(ref)):
+  cur=cur+1 if i not in matched else 0
+  if cur>longest: longest=cur;_run_span=ref[i-cur+1:i+1]
  refl,_=canon([t for t,_ in script_slice],use_syn=False); hypl,_=canon([h["w"] for h in hyp],use_syn=False)
  sml=difflib.SequenceMatcher(a=refl,b=hypl,autojunk=False); ml=set(); dl=sl=il=0
  for tag,i1,i2,j1,j2 in sml.get_opcodes():
@@ -463,7 +467,7 @@ def align(script_slice,hyp,offset):
   "literal_missing":lit_missing,"literal_missing_pct":round(100*lit_missing/max(len(refl),1),3),
   "literal_deletions_only_pct":round(100*dl/max(len(refl),1),3),
   "literal_longest_run":lit_run,"missing_literal":missing,"missing_literal_pct":round(100*missing/max(len(ref),1),3),
-  "deletions_only_pct":round(100*dele/max(len(ref),1),3),"longest_missing_run":longest,"top_subs":sub_pairs[:40]}
+  "deletions_only_pct":round(100*dele/max(len(ref),1),3),"longest_missing_run":longest,"longest_run_span":_run_span,"top_subs":sub_pairs[:40]}
 pre_hyp=whisper(pre_wav,prompt=False);post_hyp=whisper(post_wav,prompt=False)
 INF_DUR=81.506;GAP=0.5;inf_start=pre_dur+GAP;post_off=inf_start+INF_DUR+GAP
 pre_times,pre_asr=align(script[:pre_wc],pre_hyp,0.0);post_times,post_asr=align(script[pre_wc:],post_hyp,post_off)
@@ -483,7 +487,7 @@ asr["no_prompt"]={"pre":np1,"post":np2,
  "literal_longest_run":max(np1["literal_longest_run"],np2["literal_longest_run"]),"waiver_claimed":False}
 _lit_pct=round(100*(pre_asr["missing_literal"]+post_asr["missing_literal"])/(pre_asr["ref"]+post_asr["ref"]),3); _lit_run=max(pre_asr["longest_missing_run"],post_asr["longest_missing_run"])
 print("ASR LITERAL GATE definition=literal_deletions_plus_substitutions missing_pct",_lit_pct,"run",_lit_run,flush=True)
-assert _lit_pct<=1.0 and _lit_run<4, ("ASR literal gate FAIL",_lit_pct,_lit_run,pre_asr["top_subs"],post_asr["top_subs"])
+assert _lit_pct<=1.0 and _lit_run<4, ("ASR literal gate FAIL",_lit_pct,_lit_run,pre_asr["longest_run_span"],post_asr["longest_run_span"],pre_asr["top_subs"],post_asr["top_subs"])
 print("ASR",json.dumps({k:asr[k] for k in("deletions","substitutions","insertions","missing_literal","missing_literal_pct")}),"NO_PROMPT",json.dumps({k:asr["no_prompt"][k] for k in("literal_missing","literal_ref","literal_missing_pct","literal_deletions_only_pct","syn_missing_pct","waiver_claimed")}),flush=True)
 narr_end=post_off+post_dur;total_dur=narr_end+GAP+24.0  # v10: clean final-20s end-screen window, no tease inside
 shot_w0={};wi=0
