@@ -18,12 +18,22 @@ def norm(s):
 plan=json.loads((BUNDLE/"shotplan-v9.json").read_text()); shots=plan["shots"]; sources=plan["sources"]
 assert len(shots)==401
 REMOVED_WORDS=0
-for _s in shots:
- _c=_s.get("cue","")
- _n=re.sub(r"\s*So how did a company this size lose[^.]*its own executives\.\s*"," ",_c,flags=re.I)
- if _n!=_c:
-  REMOVED_WORDS+=len(_c.split())-len(_n.split()); _s["cue"]=_n.strip()
-  print("HOOK TRIM removed sentence shot",_s.get("shot"),"words",REMOVED_WORDS,flush=True)
+_flat=[]
+for _si,_s in enumerate(shots):
+ for _tok in _s.get("cue","").split(): _flat.append((_si,_tok))
+_low=[re.sub(r"[^a-z]","",t.lower()) for _,t in _flat]
+_a=None
+for _i in range(min(200,len(_low)-5)):
+ if _low[_i:_i+5]==["so","how","did","a","company"]: _a=_i; break
+assert _a is not None, _low[:120]
+_b=_low.index("executives",_a,_a+30)
+_remove=set(range(_a,_b+1)); REMOVED_WORDS=len(_remove)
+_keep={}
+for _i,(_si,_tok) in enumerate(_flat):
+ if _i not in _remove: _keep.setdefault(_si,[]).append(_tok)
+for _si in sorted({x for x,_ in _flat[_a:_b+1]}): shots[_si]["cue"]=" ".join(_keep.get(_si,[]))
+print("HOOK TRIM span tokens",REMOVED_WORDS,"shots",sorted({x for x,_ in _flat[_a:_b+1]}),flush=True)
+assert REMOVED_WORDS>=10, REMOVED_WORDS
 
 # ===== v8 plan transform: cap6/source, banned generic out (label scan), hook dedupe, doc intercut =====
 import urllib.parse,urllib.request,collections,time
@@ -500,6 +510,7 @@ asr["no_prompt"]={"pre":np1,"post":np2,
 _lit_pct=round(100*(pre_asr["missing_literal"]+post_asr["missing_literal"])/(pre_asr["ref"]+post_asr["ref"]),3); _lit_run=max(pre_asr["longest_missing_run"],post_asr["longest_missing_run"])
 print("ASR LITERAL GATE definition=literal_deletions_plus_substitutions missing_pct",_lit_pct,"run",_lit_run,flush=True)
 print("ASR early dry diagnostic only; literal gate enforced on FINAL MP4",pre_asr["longest_run_span"],post_asr["longest_run_span"],flush=True)
+assert _lit_pct<=1.0 and _lit_run<4, ("ASR EARLY GATE FAIL",_lit_pct,_lit_run,pre_asr["longest_run_span"],post_asr["longest_run_span"])
 print("ASR",json.dumps({k:asr[k] for k in("deletions","substitutions","insertions","missing_literal","missing_literal_pct")}),"NO_PROMPT",json.dumps({k:asr["no_prompt"][k] for k in("literal_missing","literal_ref","literal_missing_pct","literal_deletions_only_pct","syn_missing_pct","waiver_claimed")}),flush=True)
 narr_end=post_off+post_dur;total_dur=narr_end+GAP+24.0  # v10: clean final-20s end-screen window, no tease inside
 shot_w0={};wi=0
