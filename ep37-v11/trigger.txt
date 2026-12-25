@@ -1,1 +1,1 @@
-trigger11 doc-tpad-exact
+trigger12 doc-setpts-renumber
