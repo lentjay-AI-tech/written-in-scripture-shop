@@ -420,7 +420,7 @@ def whisper(wav,prompt=False):
  model=_WMODEL
  raw=subprocess.check_output(["ffmpeg","-v","error","-i",str(wav),"-ac","1","-ar","16000","-f","f32le","-"])
  audio=np.frombuffer(raw,dtype=np.float32)
- segs,_=model.transcribe(audio,word_timestamps=True,language="en",beam_size=5,condition_on_previous_text=False,vad_filter=False,
+ segs,_=model.transcribe(audio,word_timestamps=True,language="en",beam_size=5,condition_on_previous_text=False,vad_filter=True,
   initial_prompt=("Tyco Kozlowski Swartz Belnick Gaziano Grinnell Covidien Morgenthau Sardinia Waltham Rosenberg Simplex ADT kelp Bevatron Boies Obus" if prompt else None))
  return [{"w":w.word.strip(),"s":w.start,"e":w.end} for s in segs for w in (s.words or [])]
 def align(script_slice,hyp,offset):
