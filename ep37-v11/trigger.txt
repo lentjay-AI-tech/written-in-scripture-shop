@@ -1,1 +1,1 @@
-trigger17 cap3revert-junkpurge
+trigger18 label-class-caps cue-fit
