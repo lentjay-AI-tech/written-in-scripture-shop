@@ -24,13 +24,13 @@ jobs:
           EP37_REBUILD_KEY: ${{ secrets.EP37_REBUILD_KEY }}
         run: |
           set -euo pipefail
-          gh run download 51911914557 -R "${{ github.repository }}" -n cfb-ep37-v11-51911914557 -D art
+          gh run download 51926208110 -R "${{ github.repository }}" -n cfb-ep37-v11-51926208110 -D art
           find art -type f -exec ls -lh {} \;
           mkdir -p work
           openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:EP37_REBUILD_KEY -in art/EP37-V11-2026-12-25.mp4.enc -out work/EP37-V11-2026-12-25.mp4
           openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:EP37_REBUILD_KEY -in art/EP37-V11-2026-12-25.srt.enc -out work/EP37-V11-2026-12-25.srt
           sha256sum work/EP37-V11-2026-12-25.mp4
-          test "$(sha256sum work/EP37-V11-2026-12-25.mp4 | cut -d' ' -f1)" = "47337e1c41f3f1b45682f3fec22305e2c1caae3886f4c38bd5721cea62b34bcd"
+          test "$(sha256sum work/EP37-V11-2026-12-25.mp4 | cut -d' ' -f1)" = "5f865910847eecab326bc974fde026ade7a26b94d54390b48a560c44c7156ce6"
       - name: Full-watch machine QC
         run: |
           set -o pipefail
