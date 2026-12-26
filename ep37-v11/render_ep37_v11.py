@@ -53,10 +53,23 @@ QUERIES={
  "press":["newsroom television cameras","television news camera studio","newspaper stack","stack of newspapers printing","newsroom journalists desks","printing press newspaper rollers","journalist notebook press conference","television news studio camera","newspaper headline close up"],
  "place":["Boca Raton Florida beach","Boca Raton Florida luxury homes","Boca Raton Florida beach palms","Newark New Jersey skyline","Newark New Jersey downtown street","Florida luxury homes palm trees","Florida palm trees luxury street","Newark New Jersey street"],
 }
+QUERIES["nyc"]+=["Manhattan skyline Brooklyn Bridge night","New York City aerial Manhattan"]
+QUERIES["court"]+=["prison cell bars door","judge gavel wooden desk","courtroom interior wooden benches","jury box courtroom interior"]
+QUERIES["fire"]+=["fire sprinkler head ceiling","smoke detector ceiling white","security camera building wall","fire alarm panel red"]
+QUERIES["health"]+=["surgical instruments tray","medical laboratory scientist microscope","pharmacy medicine shelves"]
+QUERIES["factory"]+=["cable laying ship deck","warehouse forklift shelves","industrial machinery factory interior","electrical connector cables"]
+QUERIES["sardinia"]+=["Porto Cervo marina yachts","Sardinia beach turquoise"]
+QUERIES["bermuda"]+=["Hamilton Bermuda harbour boats","Bermuda beach pink sand"]
+QUERIES["luxury"]+=["marble bathroom bathtub luxury","penthouse terrace Manhattan skyline","luxury living room interior sofa"]
+QUERIES["finance"]+=["stock market trading screens chart","bank vault door steel","ledger book accounting calculator","New York Stock Exchange facade"]
+QUERIES["corporate"]+=["boardroom table office chairs","glass office building facade","executive office desk window","skyscraper looking up glass"]
+QUERIES["lab"]+=["laboratory scientist microscope research","laboratory glassware flasks"]
+QUERIES["press"]+=["newspaper printing press rollers","television camera news studio","stack newspapers close"]
+QUERIES["place"]+=["Boca Raton Florida aerial beach","Newark New Jersey downtown"]
 def commons_resolve(theme,query,used_titles):
  api="https://commons.wikimedia.org/w/api.php?"+urllib.parse.urlencode({
   "action":"query","format":"json","generator":"search","gsrsearch":f"filetype:bitmap {query}",
-  "gsrnamespace":6,"gsrlimit":60,"prop":"imageinfo","iiprop":"url|size|extmetadata","iiurlwidth":1920})
+  "gsrnamespace":6,"gsrlimit":80,"prop":"imageinfo","iiprop":"url|size|extmetadata","iiurlwidth":1920})
  data=None
  for att in range(5):
   req=urllib.request.Request(api,headers={"User-Agent":UA})
@@ -65,7 +78,7 @@ def commons_resolve(theme,query,used_titles):
    print("commons retry",query,att,str(e)[:100],flush=True); time.sleep(3*(att+1))
  if data is None: return []
  pages=sorted((data.get("query",{}).get("pages",{}) or {}).values(),key=lambda x:x.get("index",99)); found=[]
- bad=("cologne","german","child","qut","kelvin grove","busway","cultivated field","raichur","anhui","certificate","occupy wall street","montreal stock","kaukokiito","helsinki","beverley","guildhall","european court of human rights","pinus","plantation","moody street","ballard","cylindrical","centaur theatre","taiwan","tvbs","hudson yards","grove park","eleven fifty","san francisco","pioneer park","neupölla","neupolla","afghan","coalition","farah","royal hawaiian","waikiki","honolulu","mount washington hotel","bretton woods","bottleworks","indianapolis","cummins","aeroporto","olbia","intrepid","industries of war","national conduct","telephone cable","john snow","john thain","no motor cars","burglar alarm installation","beach sign","nara","unsplash","lobby","grand central","cemetery","grave","memorial","collinwood","army","soldiers","military","picket","protest","horasis","bangladesh","dombrovskis","european commission","shearer","mannum","budapest","hungaria","freelands","bromley","our ocean","edmonton","new orleans","galiza","san cibrao","coral sand","jkt48","indonesia","nestle","purina","flagstaff","ibm laboratories","yamato","boca raton airport","rome, ga","rome georgia","metzenbaum","monroe county","rock island","saunders county","elmira","fire station no","southern guard","safsp","jerusalem","sauna","bouldering","charter school","axioo","phanchet","sittipol","thailand","hasina","battalion","teachers and staff","meeting room","conference room","ambulance","spice","kitchen","air force","monet","renoir","painting","idras","watermark","wafer","arabic","mosque","logo","map of","diagram","coat of arms","flag of","seal of","screenshot","stamp","coin","banknote","signature","portrait of","bearded","nhs","ceiling","chandelier","tomb","mausoleum","wago","sao paulo","são paulo","vintage man","factory worker","hospital","museum","truck","burgot","autodialer","taichung","siemens","alarmanlage","neubeuern","marienkirche","usaid","usda","sanborn","station sign","subway","pcb","circuit board","doorstep burglar","hinge","break-glass","break glass","taichung metro","forklifts laden","cornerstone","plaque","1897","tree roots","frankenbach","prada","container crane","shipping containers","mri","ct scanner","diagram of","stone carving","engraved stone","feuerwehr","rio de janeiro","shelby","memphis","curtiss","aeroplane","airplane plant","volusia","luang","laos","hewing","minneapolis","amsterdam","pedicab","rickshaw","hybrid roses","penthouse terrace","technology exhibition","knox fire","syracuse","onondaga","canandaigua","princeton","housegard","geograph","miehle","arms production","munitions","first world war","las vegas","publix","ghost sign","union pub","royal palm","villa marchese","bermuda1984","3m manufacturing","fire hydrant marker","threshers","buffalo","atmore","welsbach","damon safe","manpower","matchsafe","pelagia","jellyfish","kharghar","mumbai","perth","romney","berlaymont","beuthen","guilderland","wilton","east india","malwa","efta","target store","isuzu","egyptian","hamilton hotel","tudor city","detention complex","times square","sewing","gloucester","concord")
+ bad=("best buy","quisling","greeley","howard county","santa barbara courthouse","brentwood","compassus","dunnes","hormel","chapline","wheeling","familytreedna","family tree dna","tupelo","lee county","gilman street","wisconsin avenue","apollo command","annunciator","soyuz","master-at-arms","explosive detection","leicester","demolishing","pioneer courthouse","charlotte courthouse","lackawanna","meherrin","rocky rococo","rohm and haas","enviva","aarhus","osaka","irrigation","swissair","csiro","coal sample","neustadt","mohona","toyota hiace","supreme court of the united states","water treatment","oupeye","industrial washing","senator ii","cologne","german","child","qut","kelvin grove","busway","cultivated field","raichur","anhui","certificate","occupy wall street","montreal stock","kaukokiito","helsinki","beverley","guildhall","european court of human rights","pinus","plantation","moody street","ballard","cylindrical","centaur theatre","taiwan","tvbs","hudson yards","grove park","eleven fifty","san francisco","pioneer park","neupölla","neupolla","afghan","coalition","farah","royal hawaiian","waikiki","honolulu","mount washington hotel","bretton woods","bottleworks","indianapolis","cummins","aeroporto","olbia","intrepid","industries of war","national conduct","telephone cable","john snow","john thain","no motor cars","burglar alarm installation","beach sign","nara","unsplash","lobby","grand central","cemetery","grave","memorial","collinwood","army","soldiers","military","picket","protest","horasis","bangladesh","dombrovskis","european commission","shearer","mannum","budapest","hungaria","freelands","bromley","our ocean","edmonton","new orleans","galiza","san cibrao","coral sand","jkt48","indonesia","nestle","purina","flagstaff","ibm laboratories","yamato","boca raton airport","rome, ga","rome georgia","metzenbaum","monroe county","rock island","saunders county","elmira","fire station no","southern guard","safsp","jerusalem","sauna","bouldering","charter school","axioo","phanchet","sittipol","thailand","hasina","battalion","teachers and staff","meeting room","conference room","ambulance","spice","kitchen","air force","monet","renoir","painting","idras","watermark","wafer","arabic","mosque","logo","map of","diagram","coat of arms","flag of","seal of","screenshot","stamp","coin","banknote","signature","portrait of","bearded","nhs","ceiling","chandelier","tomb","mausoleum","wago","sao paulo","são paulo","vintage man","factory worker","hospital","museum","truck","burgot","autodialer","taichung","siemens","alarmanlage","neubeuern","marienkirche","usaid","usda","sanborn","station sign","subway","pcb","circuit board","doorstep burglar","hinge","break-glass","break glass","taichung metro","forklifts laden","cornerstone","plaque","1897","tree roots","frankenbach","prada","container crane","shipping containers","mri","ct scanner","diagram of","stone carving","engraved stone","feuerwehr","rio de janeiro","shelby","memphis","curtiss","aeroplane","airplane plant","volusia","luang","laos","hewing","minneapolis","amsterdam","pedicab","rickshaw","hybrid roses","penthouse terrace","technology exhibition","knox fire","syracuse","onondaga","canandaigua","princeton","housegard","geograph","miehle","arms production","munitions","first world war","las vegas","publix","ghost sign","union pub","royal palm","villa marchese","bermuda1984","3m manufacturing","fire hydrant marker","threshers","buffalo","atmore","welsbach","damon safe","manpower","matchsafe","pelagia","jellyfish","kharghar","mumbai","perth","romney","berlaymont","beuthen","guilderland","wilton","east india","malwa","efta","target store","isuzu","egyptian","hamilton hotel","tudor city","detention complex","times square","sewing","gloucester","concord")
  bad_re=re.compile(r"\b(fan|fans|ceiling|chandelier|tomb|mausoleum|wago|nhs|hospital|museum|truck|portrait|ambulance|spice|kitchen|wafer|arabic|mosque|painting|watermark)\b|air force|idras|monet|renoir")
  qwords={w for w in re.findall(r"[a-z]{4,}",query.lower()) if w not in ("close","street","building","interior","exterior","view","city","new","york")}
  for pg in pages:
@@ -85,7 +98,7 @@ def commons_resolve(theme,query,used_titles):
   found.append({"label":title[5:].rsplit(".",1)[0].replace("_"," ")[:110],
           "credit":f"{artist}, {lic}, via Wikimedia Commons",
           "url":ii.get("thumburl") or ii.get("url",""),"commons_title":title,"theme":theme})
-  if len(found)>=6: break
+  if len(found)>=10: break
  return found
 pool={}; used_titles={v.get("commons_title") for v in sources.values()}
 for theme,qs in QUERIES.items():
@@ -123,27 +136,51 @@ def theme_of(s):
  for th,pat in rules:
   if re.search(pat,cue): return th
  return "corporate"
-BANNED_LABEL=re.compile(r"\b(nhs|ceiling|chandelier|tomb|mausoleum|wago|hospital|museum|truck|fan|fans|ambulance|spice|kitchen|wafer|arabic|mosque|painting|watermark|burgot|autodialer|taichung|siemens|alarmanlage|neubeuern|marienkirche|usaid|usda|sanborn|subway|pcb|hinge)\b|sao paulo|são paulo|vintage man|factory worker|electronic monitoring|air force|idras|monet|renoir|st john|station sign|circuit board|doorstep burglar|break-glass|break glass|forklifts laden|cornerstone|plaque|tree roots|frankenbach|prada|container crane|shipping containers|engraved stone|feuerwehr|rio de janeiro|shelby|memphis|curtiss|aeroplane|volusia|luang|hewing|minneapolis|amsterdam|pedicab|rickshaw|hybrid roses|syracuse|onondaga|canandaigua|ontario county|princeton|housegard|geograph|miehle|arms production|munitions|first world war|las vegas|veer towers|publix|lakeland|ghost sign|union pub|royal palm|455 central park west|villa marchese|bermuda1984|3m manufacturing|fire hydrant marker|west street, leeds|threshers|buffalo, new york|atmore|welsbach|damon safe|manpower|matchsafe|pelagia|jellyfish|kharghar|mumbai|perth|esplanade|romney|berlaymont|beuthen|guilderland|wilton|concord|east india|malwa|efta|target store|vandal dome|isuzu|egyptian high court|hamilton hotel|lusher|tudor city|detention complex|times square|sewing|gloucester|cemetery|grave|memorial|collinwood|army|soldiers|military|picket|protest|horasis|bangladesh|dombrovskis|shearer|mannum|budapest|hungaria|freelands|bromley|our ocean|edmonton|new orleans|galiza|san cibrao|coral sand|jkt48|indonesia|nestle|purina|flagstaff|yamato|metzenbaum|monroe county|rock island|saunders county|elmira|southern guard|safsp|jerusalem|sauna|bouldering|charter school|axioo|phanchet|thailand|hasina|battalion|meeting room|conference room|san francisco|pioneer park|neupölla|afghan|coalition|royal hawaiian|waikiki|honolulu|bretton woods|bottleworks|indianapolis|cummins|aeroporto|olbia|intrepid|industries of war|national conduct|telephone cable|john snow|john thain|no motor cars|beach sign|nara|unsplash|lobby|grand central|ballard|cylindrical|centaur theatre|taiwan|tvbs|hudson yards|grove park|cologne|german|child|qut|kelvin grove|busway|cultivated field|raichur|anhui|certificate|occupy wall street|montreal stock|kaukokiito|helsinki|beverley|guildhall|european court of human rights|pinus|plantation|moody street|\b(18\d\d|19[0-4]\d)\b",re.I)
+BANNED_LABEL=re.compile(r"\b(nhs|ceiling|chandelier|tomb|mausoleum|wago|hospital|museum|truck|fan|fans|ambulance|spice|kitchen|wafer|arabic|mosque|painting|watermark|burgot|autodialer|taichung|siemens|alarmanlage|neubeuern|marienkirche|usaid|usda|sanborn|subway|pcb|hinge)\b|sao paulo|são paulo|vintage man|factory worker|electronic monitoring|air force|idras|monet|renoir|st john|station sign|circuit board|doorstep burglar|break-glass|break glass|forklifts laden|cornerstone|plaque|tree roots|frankenbach|prada|container crane|shipping containers|engraved stone|feuerwehr|rio de janeiro|shelby|memphis|curtiss|aeroplane|volusia|luang|hewing|minneapolis|amsterdam|pedicab|rickshaw|hybrid roses|syracuse|onondaga|canandaigua|ontario county|princeton|housegard|geograph|miehle|arms production|munitions|first world war|las vegas|veer towers|publix|lakeland|ghost sign|union pub|royal palm|455 central park west|villa marchese|bermuda1984|3m manufacturing|fire hydrant marker|west street, leeds|threshers|buffalo, new york|atmore|welsbach|damon safe|manpower|matchsafe|pelagia|jellyfish|kharghar|mumbai|perth|esplanade|romney|berlaymont|beuthen|guilderland|wilton|concord|east india|malwa|efta|target store|vandal dome|isuzu|egyptian high court|hamilton hotel|lusher|tudor city|detention complex|times square|sewing|gloucester|cemetery|grave|memorial|collinwood|army|soldiers|military|picket|protest|horasis|bangladesh|dombrovskis|shearer|mannum|budapest|hungaria|freelands|bromley|our ocean|edmonton|new orleans|galiza|san cibrao|coral sand|jkt48|indonesia|nestle|purina|flagstaff|yamato|metzenbaum|monroe county|rock island|saunders county|elmira|southern guard|safsp|jerusalem|sauna|bouldering|charter school|axioo|phanchet|thailand|hasina|battalion|meeting room|conference room|san francisco|pioneer park|neupölla|afghan|coalition|royal hawaiian|waikiki|honolulu|bretton woods|bottleworks|indianapolis|cummins|aeroporto|olbia|intrepid|industries of war|national conduct|telephone cable|john snow|john thain|no motor cars|beach sign|nara|unsplash|lobby|grand central|ballard|cylindrical|centaur theatre|taiwan|tvbs|hudson yards|grove park|cologne|german|child|qut|kelvin grove|busway|cultivated field|raichur|anhui|certificate|occupy wall street|montreal stock|kaukokiito|helsinki|beverley|guildhall|european court of human rights|pinus|plantation|moody street|best buy|quisling|greeley|howard county|santa barbara courthouse|brentwood|compassus|dunnes|hormel|chapline|wheeling|familytreedna|family tree dna|tupelo|lee county|gilman street|wisconsin avenue|apollo command|annunciator|soyuz|master-at-arms|explosive detection|leicester|demolishing|pioneer courthouse|charlotte courthouse|lackawanna|meherrin|rocky rococo|rohm and haas|enviva|aarhus|osaka|irrigation|swissair|csiro|coal sample|neustadt|mohona|toyota hiace|supreme court of the united states|water treatment|oupeye|industrial washing|senator ii|gdansk|bethesda terrace|jacqueline kennedy onassis|\b(18\d\d|19[0-4]\d)\b",re.I)
 def label_banned(name):
  if name in ("boies","morgenthau"): return False
  info=sources.get(name,{})
  return bool(BANNED_LABEL.search((info.get("label","")+" "+info.get("commons_title","")+" "+name).lower()))
 use=collections.Counter(); last_at={}
 RELATED={"luxury":["nyc","corporate"],"lab":["factory","corporate"],"health":["lab","factory"],"place":["nyc","corporate"],"bermuda":["sardinia","nyc"],"press":["nyc","corporate"],"court":["nyc","corporate"],"fire":["factory","corporate"],"sardinia":["luxury","bermuda"],"finance":["corporate","nyc"],"factory":["corporate","fire"],"corporate":["nyc","finance"],"nyc":["corporate","finance"]}
-def pick(theme,idx,exclude=()):
+# trigger18 STRUCTURAL: normalized-label cap2 + visual-class caps + cue-FIT pick.
+# Root: source-name cap3 let label variants multiply (BestBuy x12, FinDistrict x21, Quisling x12).
+def _label_of(n): return (sources.get(n,{}).get("label","")+" "+sources.get(n,{}).get("commons_title","")).lower()
+def _norm_label(n):
+ w=[x for x in re.findall(r"[a-z]+",_label_of(n)) if x not in ("the","of","and","in","at","a","file","jpg","jpeg","png","via","wikimedia","commons")]
+ return " ".join(w[:4]) or n
+_CLASS_CAPS=[(r"wall street sign|wall-street-sign",3),(r"central park",3),(r"skyline",10),(r"bridge",8),
+ (r"headquarters",8),(r"apartment",10),(r"courthouse",24),(r"yacht",8),(r"sprinkler",12),(r"alarm",12),
+ (r"bermuda",10),(r"sardinia|porto cervo",8),(r"boca",6),(r"newark",4),(r"jury",6),(r"prison",6),
+ (r"laboratory|scientist",8),(r"newspaper|newsroom",8),(r"warehouse|factory|industrial",14),
+ (r"marble|penthouse|bathroom",10),(r"stock|exchange|trading",12),(r"office|boardroom",14),(r"manhattan",30),
+ (r"fifth avenue",6),(r"beach|coast|harbour|harbor",12),(r"camera",6),(r"vault|ledger",6)]
+label_use=collections.Counter(); class_use=collections.Counter()
+def _classes(n):
+ l=_label_of(n); return [i for i,(pat,cap) in enumerate(_CLASS_CAPS) if re.search(pat,l)]
+def can_use(n,relax=0):
+ if label_use[_norm_label(n)]>=2+relax: return False
+ return all(class_use[i]<_CLASS_CAPS[i][1]+relax*4 for i in _classes(n))
+def register(n):
+ label_use[_norm_label(n)]+=1
+ for i in _classes(n): class_use[i]+=1
+def pick(theme,idx,exclude=(),cue=""):
  cands=[]
- for _cap in (2,3):
-  for th in [theme]+RELATED.get(theme,[]):
-   cands=[n for n,t in pool.items() if t==th and use[n]<_cap and n not in exclude and not label_banned(n)]
+ for _relax in (0,1,2):
+  for _cap in (2,3):
+   for th in [theme]+RELATED.get(theme,[]):
+    cands=[n for n,t in pool.items() if t==th and use[n]<_cap and n not in exclude and not label_banned(n) and can_use(n,_relax)]
+    if cands: break
    if cands: break
   if cands: break
  if not cands: cands=[n for n in pool if use[n]<3 and n not in exclude and not label_banned(n)]
  assert cands, theme
- _kw={"court":"court jury judge gavel courthouse","fire":"sprinkler alarm fire security camera extinguisher smoke","finance":"stock exchange wall street nyse vault ledger bank trading","corporate":"office tower building glass skyscraper headquarters","nyc":"manhattan new york skyline bridge avenue park","luxury":"penthouse marble bathroom fifth avenue hotel terrace","bermuda":"bermuda hamilton beach harbour","sardinia":"sardinia porto cervo yacht coast","factory":"factory industrial machinery cable connector warehouse plant","health":"surgical medical laboratory device","lab":"laboratory scientist microscope waltham","press":"newspaper newsroom television camera headline","place":"boca raton florida newark palm"}.get(theme,"").split()
+ _kw={"court":"court jury judge gavel courthouse prison","fire":"sprinkler alarm fire security camera extinguisher smoke","finance":"stock exchange wall street nyse vault ledger bank trading","corporate":"office tower building glass skyscraper headquarters boardroom","nyc":"manhattan new york skyline bridge avenue","luxury":"penthouse marble bathroom fifth avenue terrace apartment","bermuda":"bermuda hamilton beach harbour","sardinia":"sardinia porto cervo yacht coast beach","factory":"factory industrial machinery cable connector warehouse plant","health":"surgical medical laboratory device pharmacy","lab":"laboratory scientist microscope waltham","press":"newspaper newsroom television camera headline","place":"boca raton florida newark palm"}.get(theme,"").split()
+ _cuew={w for w in re.findall(r"[a-z]{4,}",(cue or "").lower()) if w not in ("that","with","from","this","were","would","their","there","about","after","before","under","million","dollars","company","tyco")}
  def _score(n):
-  _l=(sources.get(n,{}).get("label","")+" "+sources.get(n,{}).get("commons_title","")).lower()
-  return min(2,sum(1 for w in _kw if w in _l))
- cands.sort(key=lambda n:(-_score(n), use[n], -min(idx-last_at.get(n,-99),99)))
+  _l=_label_of(n)
+  return 3*sum(1 for w in _cuew if w in _l)+min(2,sum(1 for w in _kw if w in _l))
+ cands.sort(key=lambda n:(-_score(n), use[n], label_use[_norm_label(n)], -min(idx-last_at.get(n,-99),99)))
  return cands[0]
 # v10: judge v9 mismatch shots forced to cue-true theme (485/510/560/610/635/710/1235/1735/1760/1810/1885/2085/2160s)
 FORCE_REASSIGN={94:"fire",98:"fire",110:"corporate",120:"bermuda",125:"press",138:"finance",233:"fire",301:"factory",307:"corporate",317:"court",334:"finance",371:"factory",386:"fire",3:"court",4:"court",7:"court",10:"court",43:"fire",99:"fire",141:"finance",163:"luxury",174:"court",185:"place",189:"place",193:"luxury",208:"corporate",236:"factory",277:"court",295:"finance",300:"factory",305:"fire",340:"court",398:"nyc",48:"fire",67:"fire",78:"bermuda",82:"factory",105:"health",115:"fire",156:"corporate",179:"luxury",203:"finance",213:"sardinia",222:"finance",228:"finance",241:"finance",248:"nyc",255:"court",259:"corporate",314:"court",359:"finance",362:"court",366:"corporate"}
@@ -151,38 +188,39 @@ FORCE_REASSIGN.update({23: 'corporate', 28: 'corporate', 31: 'corporate', 43: 'f
 FORCE_REASSIGN.update({18: 'lab', 23: 'corporate', 31: 'corporate', 90: 'finance', 95: 'fire', 99: 'fire', 105: 'health', 115: 'fire', 120: 'bermuda', 129: 'finance', 141: 'finance', 163: 'luxury', 179: 'luxury', 185: 'luxury', 189: 'place', 193: 'luxury', 203: 'finance', 208: 'corporate', 218: 'sardinia', 222: 'finance', 228: 'finance', 236: 'factory', 238: 'finance', 252: 'court', 255: 'corporate', 259: 'corporate', 262: 'finance', 266: 'court', 280: 'court', 290: 'finance', 295: 'finance', 300: 'factory', 314: 'court', 332: 'court', 336: 'sardinia', 347: 'court', 371: 'factory', 382: 'fire'})  # trigger15
 for _h in (3,4,7,10): FORCE_REASSIGN.pop(_h,None)  # trigger16 hook originals
 FORCE_REASSIGN.update({144:"finance",148:"finance"})  # trigger17 yacht
+FORCE_REASSIGN.update({13:"luxury",52:"corporate",115:"fire",120:"factory",125:"press",174:"court",179:"luxury",208:"corporate",236:"factory",252:"court",266:"court",269:"finance",273:"finance",286:"finance",300:"factory",305:"fire",347:"court",351:"court",371:"factory",386:"fire",3:"court",4:"court",6:"court",7:"court"})  # trigger18 observed
 # pass 1: decide keeps (non-doc, not banned, cap3, hook-unique20)
 hook_seen=set()
 for idx,s in enumerate(shots):
  if s["kind"] in("document","infomercial","card","own-card"): continue
  src=s["source"]
- if src in BANNED or label_banned(src) or use[src]>=3 or (idx<20 and src in hook_seen) or s["shot"] in FORCE_REASSIGN:
+ if src in BANNED or label_banned(src) or use[src]>=3 or not can_use(src) or (idx<20 and src in hook_seen) or s["shot"] in FORCE_REASSIGN:
   s["_reassign"]=True
  else:
-  use[src]+=1; last_at[src]=idx; hook_seen.add(src) if idx<20 else None
+  use[src]+=1; register(src); last_at[src]=idx; hook_seen.add(src) if idx<20 else None
 # own-card beds count too
 for idx,s in enumerate(shots):
  if s["kind"] in("own-card","card"):
   bed=s.get("bed_source","tyco-hq")
-  if bed in BANNED or label_banned(bed) or use[bed]>=3: s["_bed_reassign"]=True
-  else: use[bed]+=1; last_at[bed]=idx
+  if bed in BANNED or label_banned(bed) or use[bed]>=3 or not can_use(bed): s["_bed_reassign"]=True
+  else: use[bed]+=1; register(bed); last_at[bed]=idx
 # pass 2: reassign excess/banned/hook dupes to diverse pool stills
 reassigned=0
 for idx,s in enumerate(shots):
  if s.get("_reassign"):
   ex=tuple(hook_seen) if idx<20 else ()
-  name=pick(FORCE_REASSIGN.get(s["shot"],theme_of(s)),idx,ex); s["source"]=name; s["kind"]="still"; use[name]+=1; last_at[name]=idx
+  name=pick(FORCE_REASSIGN.get(s["shot"],theme_of(s)),idx,ex,cue=s.get("cue","")); s["source"]=name; s["kind"]="still"; use[name]+=1; register(name); last_at[name]=idx
   if idx<20: hook_seen.add(name)
   reassigned+=1
  if s.get("_bed_reassign"):
-  name=pick("corporate" if idx<390 else "nyc",idx); s["bed_source"]=name; use[name]+=1; last_at[name]=idx
+  name=pick("corporate" if idx<390 else "nyc",idx,cue=s.get("cue","")); s["bed_source"]=name; use[name]+=1; register(name); last_at[name]=idx
 # v10: identical doc excerpt repeated -> later copies become themed stills (script/retention)
 _seen_doc=set(); _dedup_doc=0
 for idx,s in enumerate(shots):
  if s["kind"]=="document":
   _k=(s["source"],s.get("highlight",""))
   if _k in _seen_doc:
-   s["kind"]="still"; s["source"]=pick(theme_of(s),idx); use[s["source"]]+=1; last_at[s["source"]]=idx; _dedup_doc+=1
+   s["kind"]="still"; s["source"]=pick(theme_of(s),idx,cue=s.get("cue","")); use[s["source"]]+=1; register(s["source"]); last_at[s["source"]]=idx; _dedup_doc+=1
   else: _seen_doc.add(_k)
 print("v10 dedup identical doc cards",_dedup_doc,flush=True)
 # doc intercut footage for every doc shot (doc share of runtime cut, excerpt stays in-frame)
@@ -192,8 +230,8 @@ _vuse=collections.Counter()
 for idx,s in enumerate(shots):
  if s["kind"]=="document":
   # 2/3 real motion footage tail, 1/3 themed still: cuts doc share, varies courtroom/NYC
-  name=pick(FORCE_REASSIGN.get(s["shot"],theme_of(s)),idx)
-  s["_intercut"]=name
+  name=pick(FORCE_REASSIGN.get(s["shot"],theme_of(s)),idx,cue=s.get("cue",""))
+  s["_intercut"]=name; register(name)
   if not s.get("_intercut_video"): use[name]+=1
   last_at[name]=idx; doc_intercut+=1
 print("doc intercut video sources",dict(_vuse),flush=True)
@@ -210,7 +248,7 @@ assert _hook_cands, [x["cue"] for x in shots[:16]]
 HOOK_IDX=max(_hook_cands)[2]
 shots[HOOK_IDX]["lower_third"]="$430 MILLION — fraudulent Tyco stock sales"
 print("HOOK430 shot",HOOK_IDX,shots[HOOK_IDX]["shot"],shots[HOOK_IDX]["kind"],shots[HOOK_IDX]["cue"][:120],flush=True)
-cap_max=max(use.values()); print("v9 cap max",cap_max,"reassigned",reassigned,"doc_intercut",doc_intercut,
+cap_max=max(use.values()); print("trigger18 label_max",max(label_use.values()),"class_use",{ _CLASS_CAPS[i][0]:class_use[i] for i in range(len(_CLASS_CAPS))},flush=True); print("v9 cap max",cap_max,"reassigned",reassigned,"doc_intercut",doc_intercut,
  "sources_used",len([k for k,v in use.items() if v]),flush=True)
 assert cap_max<=3
 json.dump({"use":dict(use),"pool":pool,"reassigned":reassigned,"doc_intercut":doc_intercut},
@@ -549,7 +587,7 @@ print("total",round(total_dur,2),"inf",round(inf_start,2),"chapters",chapters,fl
 _split_n=0
 for idx,s in enumerate(shots):
  if s["kind"]=="still" and s["_dur"]>7.0:
-  _nm=pick(theme_of(s),idx,exclude=(s["source"],)); s["_split"]=_nm; use[_nm]+=1; last_at[_nm]=idx; _split_n+=1
+  _nm=pick(theme_of(s),idx,exclude=(s["source"],),cue=s.get("cue","")); s["_split"]=_nm; use[_nm]+=1; register(_nm); last_at[_nm]=idx; _split_n+=1
 print("v10 long-shot splits",_split_n,"cap now",max(use.values()),flush=True)
 # captions populate-as-spoken, size60, boxed (contrast fix)
 def ass_ts(x): return f"{int(x//3600)}:{int(x%3600//60):02d}:{x%60:05.2f}"
