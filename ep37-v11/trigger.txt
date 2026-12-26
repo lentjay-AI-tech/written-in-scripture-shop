@@ -1,1 +1,1 @@
-trigger15 lobby-out-scorecap-poolcap2
+trigger16 keepcap5-poolrefill
