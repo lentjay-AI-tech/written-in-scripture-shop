@@ -1,1 +1,1 @@
-trigger22 fallback-label-cap
+trigger23 bans-relaxcap
