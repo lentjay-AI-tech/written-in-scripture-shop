@@ -1,1 +1,1 @@
-trigger13 mismatch-banned-query-force
+trigger14 structural-query-relevance-keywordpick
