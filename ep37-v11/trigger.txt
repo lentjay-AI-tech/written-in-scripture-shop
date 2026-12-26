@@ -1,1 +1,1 @@
-trigger18 label-class-caps cue-fit
+trigger19 true-theme-pick
