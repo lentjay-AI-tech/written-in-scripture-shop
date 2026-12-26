@@ -1,1 +1,1 @@
-trigger14 structural-query-relevance-keywordpick
+trigger15 lobby-out-scorecap-poolcap2
