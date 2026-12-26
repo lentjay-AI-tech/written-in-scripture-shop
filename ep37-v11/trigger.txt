@@ -1,1 +1,1 @@
-trigger19 true-theme-pick
+trigger20 strict-fit
