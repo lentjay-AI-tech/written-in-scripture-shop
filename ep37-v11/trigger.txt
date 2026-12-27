@@ -1,1 +1,1 @@
-trigger32 bans corporate
+trigger33 bans nyc
