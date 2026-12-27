@@ -1,1 +1,1 @@
-trigger24 bans
+trigger25 bans
