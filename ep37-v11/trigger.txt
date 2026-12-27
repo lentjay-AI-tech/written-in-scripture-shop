@@ -1,1 +1,1 @@
-trigger23 bans-relaxcap
+trigger24 bans
