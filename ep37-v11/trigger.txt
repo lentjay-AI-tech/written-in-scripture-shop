@@ -1,1 +1,1 @@
-trigger26 bans-pool320
+trigger27 bans
