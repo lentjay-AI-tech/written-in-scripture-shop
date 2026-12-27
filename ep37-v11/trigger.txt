@@ -1,1 +1,1 @@
-trigger28 corporate-queries
+trigger29 bans
