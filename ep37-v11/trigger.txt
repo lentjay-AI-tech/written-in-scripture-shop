@@ -1,1 +1,1 @@
-trigger36 court queries
+trigger37 bans place
