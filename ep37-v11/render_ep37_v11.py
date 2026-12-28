@@ -204,6 +204,13 @@ def pick(theme,idx,exclude=(),cue=""):
  if not cands:
   _all=[n for n in pool if use[n]<3 and n not in exclude and not label_banned(n)]
   cands=[n for n in _all if label_use[_norm_label(n)]<4] or _all
+ if not cands:
+  print("PICK EXHAUST RELAX",theme,idx,flush=True)
+  _all=[n for n in pool if use[n]<6 and n not in exclude and not label_banned(n)]
+  cands=[n for n in _all if label_use[_norm_label(n)]<6] or _all
+ if not cands:
+  _all=[n for n in pool if n not in exclude and not label_banned(n)]
+  cands=sorted(_all,key=lambda n:(use[n],label_use[_norm_label(n)]))[:12]
  assert cands, theme
  _kw={"court":"court jury judge gavel courthouse prison","fire":"sprinkler alarm fire security camera extinguisher smoke","finance":"stock exchange wall street nyse vault ledger bank trading","corporate":"office tower building glass skyscraper headquarters boardroom","nyc":"manhattan new york skyline bridge avenue","luxury":"penthouse marble bathroom fifth avenue terrace apartment","bermuda":"bermuda hamilton beach harbour","sardinia":"sardinia porto cervo yacht coast beach","factory":"factory industrial machinery cable connector warehouse plant","health":"surgical medical laboratory device pharmacy","lab":"laboratory scientist microscope waltham","press":"newspaper newsroom television camera headline","place":"boca raton florida newark palm"}.get(theme,"").split()
  _cuew={w for w in re.findall(r"[a-z]{4,}",(cue or "").lower()) if w not in ("that","with","from","this","were","would","their","there","about","after","before","under","million","dollars","company","tyco")}
