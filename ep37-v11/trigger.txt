@@ -1,1 +1,1 @@
-trigger38 pick fallback
+trigger39 pool depth
