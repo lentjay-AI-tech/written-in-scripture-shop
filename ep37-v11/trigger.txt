@@ -1,1 +1,1 @@
-trigger43 bans
+trigger44 blueprint bans
