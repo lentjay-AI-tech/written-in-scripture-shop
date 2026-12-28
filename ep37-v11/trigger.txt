@@ -1,1 +1,1 @@
-trigger37 bans place
+trigger38 pick fallback
