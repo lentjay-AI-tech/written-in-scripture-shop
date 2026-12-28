@@ -56,6 +56,7 @@ QUERIES={
 QUERIES["nyc"]+=["Manhattan skyline Brooklyn Bridge night","New York City aerial Manhattan"]
 QUERIES["nyc"]+=["Manhattan skyline Hudson River","New York City aerial Manhattan","Times Square New York night","Brooklyn Bridge New York","Statue of Liberty New York","Central Park Manhattan aerial","Wall Street New York street","Fifth Avenue New York street"]
 QUERIES["court"]+=["prison cell bars door","judge gavel wooden desk","courtroom interior wooden benches","jury box courtroom interior"]
+QUERIES["court"]+=["New York County Courthouse","Manhattan courthouse columns","federal courthouse New York","courtroom jury box","judge bench courtroom","courthouse facade columns New York","Thurgood Marshall Courthouse","Moynihan Courthouse New York"]
 QUERIES["fire"]+=["fire sprinkler head ceiling","smoke detector ceiling white","security camera building wall","fire alarm panel red"]
 QUERIES["health"]+=["surgical instruments tray","medical laboratory scientist microscope","pharmacy medicine shelves"]
 QUERIES["factory"]+=["cable laying ship deck","warehouse forklift shelves","industrial machinery factory interior","electrical connector cables"]
