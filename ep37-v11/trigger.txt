@@ -1,1 +1,1 @@
-trigger39 pool depth
+trigger40 bans
