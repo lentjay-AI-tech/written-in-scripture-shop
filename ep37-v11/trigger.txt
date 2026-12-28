@@ -1,1 +1,1 @@
-trigger34 bans press place
+trigger35 regex fix
