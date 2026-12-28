@@ -1,1 +1,1 @@
-trigger35 regex fix
+trigger36 court queries
