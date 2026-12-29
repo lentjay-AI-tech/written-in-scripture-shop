@@ -1,1 +1,1 @@
-trigger53 bans
+trigger54 structural
