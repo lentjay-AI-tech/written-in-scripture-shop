@@ -1,1 +1,1 @@
-trigger46 bans
+trigger47 diagram bans
