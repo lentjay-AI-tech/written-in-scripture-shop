@@ -1,1 +1,1 @@
-trigger48 habs bans
+trigger49 query expansion
