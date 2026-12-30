@@ -1,1 +1,1 @@
-trigger56 need1 all
+trigger57 bans
